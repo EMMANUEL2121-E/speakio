@@ -1,0 +1,3490 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpeakSpot — Live Speaker-Tracked Subtitle Projector</title>
+
+  <!-- Google Fonts (non-blocking) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Malayalam:wght@400;600;700&family=Playfair+Display:wght@600;700&family=Poppins:wght@500;600;700&family=Roboto:wght@400;500;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Built-in Complete Stylesheet (Ensures 100% dark glassmorphic styling even if external CDNs are blocked) -->
+  <style>
+    :root {
+      --bg-950: #060913;
+      --bg-900: #0b1120;
+      --bg-850: #111827;
+      --bg-800: #1e293b;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --indigo: #6366f1;
+      --indigo-hover: #4f46e5;
+      --cyan: #22d3ee;
+      --violet: #a78bfa;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-950);
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(99, 102, 241, 0.16), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(34, 211, 238, 0.12), transparent 34%),
+        radial-gradient(circle at 50% 95%, rgba(139, 92, 246, 0.12), transparent 40%);
+      color: var(--text-primary);
+      font-family: 'Inter', 'Noto Sans Malayalam', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Prevent raw oversized SVGs if Tailwind CDN is unavailable */
+    svg {
+      width: 1rem;
+      height: 1rem;
+      flex-shrink: 0;
+      display: inline-block;
+      vertical-align: middle;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Glassmorphic Card */
+    .glass-card {
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.82) 0%, rgba(9, 14, 28, 0.88) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    /* Top Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(6, 9, 19, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .container-wrap {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    .header-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 0;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #6366f1 0%, #06b6d4 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+    }
+
+    .brand-logo svg {
+      width: 22px;
+      height: 22px;
+      color: #ffffff;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #ffffff;
+    }
+
+    .brand-badge {
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.14);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      color: #67e8f9;
+    }
+
+    .brand-sub {
+      margin: 2px 0 0 0;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Buttons & Inputs */
+    button, select, input[type="text"], input[type="color"] {
+      font-family: inherit;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 15px;
+      border-radius: 11px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      line-height: 1.2;
+      border: 1px solid var(--border-strong);
+      background: rgba(30, 41, 59, 0.85);
+      color: var(--text-primary);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: rgba(51, 65, 85, 0.95);
+      border-color: rgba(148, 163, 184, 0.45);
+      transform: translateY(-1px);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      border-radius: 9px;
+      font-size: 0.75rem;
+    }
+
+    .btn-icon {
+      padding: 7px;
+      border-radius: 9px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+      border-color: rgba(129, 140, 248, 0.5);
+      color: #ffffff;
+      box-shadow: 0 6px 20px -4px rgba(99, 102, 241, 0.55);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #818cf8 0%, #6366f1 100%);
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+      border-color: rgba(251, 113, 133, 0.5);
+      color: #ffffff;
+      box-shadow: 0 6px 20px -4px rgba(225, 29, 72, 0.5);
+    }
+
+    .btn-violet {
+      background: rgba(139, 92, 246, 0.16);
+      border-color: rgba(167, 139, 250, 0.4);
+      color: #ddd6fe;
+    }
+
+    .btn-violet:hover:not(:disabled) {
+      background: rgba(139, 92, 246, 0.28);
+    }
+
+    .btn-cyan {
+      background: rgba(6, 182, 212, 0.16);
+      border-color: rgba(34, 211, 238, 0.4);
+      color: #a5f3fc;
+    }
+
+    .btn-cyan:hover:not(:disabled) {
+      background: rgba(6, 182, 212, 0.28);
+    }
+
+    .btn-emerald {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(52, 211, 153, 0.4);
+      color: #6ee7b7;
+    }
+
+    .btn-emerald:hover:not(:disabled) {
+      background: rgba(16, 185, 129, 0.28);
+    }
+
+    .form-select {
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 9px;
+      background: #0f172a;
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      font-size: 0.78rem;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .form-select:focus {
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.25);
+    }
+
+    input[type="range"] {
+      accent-color: #6366f1;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: #6366f1;
+      cursor: pointer;
+    }
+
+    input[type="color"] {
+      width: 36px;
+      height: 36px;
+      padding: 2px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: #0f172a;
+      cursor: pointer;
+    }
+
+    /* Main Workspace Layout */
+    .main-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      padding-top: 20px;
+      padding-bottom: 36px;
+    }
+
+    /* 5-Card Status Strip */
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 1100px) {
+      .status-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .status-grid {
+        grid-template-columns: repeat(1, minmax(0, 1fr));
+      }
+    }
+
+    .status-card {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .status-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .status-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #64748b;
+      transition: all 0.25s ease;
+    }
+
+    .dot-emerald {
+      background: #34d399;
+      box-shadow: 0 0 10px rgba(52, 211, 153, 0.85);
+    }
+
+    .dot-cyan {
+      background: #22d3ee;
+      box-shadow: 0 0 10px rgba(34, 211, 238, 0.85);
+    }
+
+    .dot-indigo {
+      background: #818cf8;
+      box-shadow: 0 0 10px rgba(129, 140, 248, 0.85);
+    }
+
+    .dot-amber {
+      background: #fbbf24;
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.85);
+    }
+
+    .dot-rose {
+      background: #fb7185;
+      box-shadow: 0 0 10px rgba(251, 113, 133, 0.85);
+    }
+
+    .status-value {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Camera + Projector 12-Col Grid */
+    .stage-grid {
+      display: grid;
+      grid-template-columns: 5fr 7fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 1120px) {
+      .stage-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel-card {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .panel-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .panel-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 16:9 Viewport Containers */
+    .viewport-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #03050a;
+      overflow: hidden;
+      flex-grow: 1;
+    }
+
+    .viewport-box video,
+    .viewport-box canvas,
+    .viewport-box img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .mirror-video {
+      transform: scaleX(-1);
+    }
+
+    .viewport-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 20px;
+      text-align: center;
+      background: radial-gradient(circle at center, rgba(30, 41, 59, 0.35), rgba(3, 5, 10, 0.92));
+      color: var(--text-muted);
+      font-size: 0.82rem;
+    }
+
+    .viewport-placeholder svg {
+      width: 34px;
+      height: 34px;
+      color: #64748b;
+    }
+
+    .panel-footer {
+      padding: 12px 16px;
+      background: rgba(6, 9, 19, 0.65);
+      border-top: 1px solid var(--border-subtle);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      align-items: center;
+      font-size: 0.75rem;
+    }
+
+    @media (max-width: 640px) {
+      .panel-footer {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .slider-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .slider-label-row {
+      display: flex;
+      justify-content: space-between;
+      color: var(--text-muted);
+    }
+
+    .mono-val {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--text-primary);
+    }
+
+    /* =====================================================================
+       FUTURISTIC PROJECTOR CAPTION SYSTEM (NEON HUD / CINEMATIC / CYBERPUNK)
+    ===================================================================== */
+    .subtitle-anchor {
+      position: absolute;
+      left: 50%;
+      top: 32%;
+      transform: translate(-50%, -100%);
+      max-width: 86%;
+      width: max-content;
+      text-align: center;
+      pointer-events: none;
+      z-index: 15;
+      padding: 12px 24px;
+      border-radius: 14px;
+      line-height: 1.26;
+      font-family: 'Space Grotesk', 'Inter', 'Noto Sans Malayalam', sans-serif;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      transition:
+        background-color 0.25s ease,
+        border-color 0.25s ease,
+        box-shadow 0.25s ease,
+        font-size 0.22s ease;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+      isolation: isolate;
+    }
+
+    .subtitle-text-inner {
+      position: relative;
+      z-index: 3;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Subtle Ambient Glow Behind Active Caption */
+    .cap-ambient-glow {
+      position: absolute;
+      inset: -14px -22px;
+      border-radius: 999px;
+      background: radial-gradient(ellipse at center, rgba(34, 211, 238, 0.22) 0%, rgba(59, 130, 246, 0.08) 48%, transparent 74%);
+      filter: blur(12px);
+      opacity: 0.85;
+      z-index: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease, background 0.35s ease;
+    }
+
+    /* Minimal HUD Corner Brackets */
+    .cap-hud-frame {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      opacity: 1;
+      transition: opacity 0.25s ease;
+    }
+
+    .cap-corner {
+      position: absolute;
+      width: 11px;
+      height: 11px;
+      border-color: rgba(56, 189, 248, 0.78);
+      border-style: solid;
+      transition: border-color 0.25s ease, transform 0.25s ease;
+    }
+
+    .cap-tl { top: 0; left: 0; border-width: 2px 0 0 2px; border-top-left-radius: 5px; }
+    .cap-tr { top: 0; right: 0; border-width: 2px 2px 0 0; border-top-right-radius: 5px; }
+    .cap-bl { bottom: 0; left: 0; border-width: 0 0 2px 2px; border-bottom-left-radius: 5px; }
+    .cap-br { bottom: 0; right: 0; border-width: 0 2px 2px 0; border-bottom-right-radius: 5px; }
+
+    /* Thin Scanning Line Sweep */
+    .cap-scanline {
+      position: absolute;
+      top: 12%;
+      bottom: 12%;
+      left: 0;
+      width: 48px;
+      background: linear-gradient(90deg, transparent 0%, rgba(103, 232, 249, 0.48) 50%, transparent 100%);
+      transform: translateX(-120%) skewX(-16deg);
+      opacity: 0;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .subtitle-anchor.scan-run .cap-scanline {
+      animation: capScanSweep 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes capScanSweep {
+      0% { transform: translateX(-40px) skewX(-16deg); opacity: 0; }
+      20% { opacity: 0.95; }
+      85% { opacity: 0.75; }
+      100% { transform: translateX(640px) skewX(-16deg); opacity: 0; }
+    }
+
+    /* Subtle Digital Light Motes */
+    .cap-particles {
+      position: absolute;
+      inset: -8px;
+      z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .cap-particles span {
+      position: absolute;
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: #67e8f9;
+      box-shadow: 0 0 8px #22d3ee;
+      opacity: 0.45;
+      animation: capMoteFloat 4.5s ease-in-out infinite;
+    }
+
+    .cap-particles span:nth-child(1) { top: 18%; left: 6%; animation-delay: 0s; }
+    .cap-particles span:nth-child(2) { bottom: 22%; right: 8%; animation-delay: 1.5s; }
+    .cap-particles span:nth-child(3) { top: 24%; right: 22%; animation-delay: 2.8s; width: 2px; height: 2px; }
+
+    @keyframes capMoteFloat {
+      0%, 100% { transform: translate3d(0, 0, 0); opacity: 0.25; }
+      50% { transform: translate3d(4px, -5px, 0); opacity: 0.7; }
+    }
+
+    /* New Sentence Subtle Pulse */
+    .subtitle-anchor.sentence-pulse {
+      animation: capSentencePulse 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes capSentencePulse {
+      0% { transform: translate(-50%, -100%) scale(0.97); }
+      55% { transform: translate(-50%, -100%) scale(1.015); }
+      100% { transform: translate(-50%, -100%) scale(1); }
+    }
+
+    /* =====================================================================
+       RANDOMIZED FUTURISTIC CAPTION EFFECTS
+    ===================================================================== */
+    /* 1. Hologram Rise */
+    .subtitle-anchor.fx-holo-rise {
+      animation: fxHoloRise 0.48s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes fxHoloRise {
+      0% { opacity: 0.25; transform: translate(-50%, calc(-100% + 14px)) scale(0.97); filter: blur(3px); }
+      100% { opacity: 1; transform: translate(-50%, -100%) scale(1); filter: blur(0); }
+    }
+
+    /* 2. Kinetic Snap */
+    .subtitle-anchor.fx-kinetic-snap {
+      animation: fxKineticSnap 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes fxKineticSnap {
+      0% { opacity: 0.35; transform: translate(calc(-50% - 18px), -100%) skewX(-6deg); letter-spacing: 0.06em; }
+      70% { transform: translate(calc(-50% + 3px), -100%) skewX(1deg); }
+      100% { opacity: 1; transform: translate(-50%, -100%) skewX(0deg); letter-spacing: -0.015em; }
+    }
+
+    /* 3. Laser Sweep + Border Shimmer */
+    .subtitle-anchor.fx-laser-sweep {
+      animation: fxLaserShimmer 0.65s ease-out;
+    }
+    @keyframes fxLaserShimmer {
+      0% { box-shadow: 0 0 0 rgba(34, 211, 238, 0); }
+      40% { box-shadow: 0 0 32px rgba(34, 211, 238, 0.45), inset 0 0 18px rgba(34, 211, 238, 0.25); }
+      100% { box-shadow: 0 10px 32px rgba(0, 0, 0, 0.85), 0 0 24px rgba(34, 211, 238, 0.14); }
+    }
+
+    /* 4. Prism Pop */
+    .subtitle-anchor.fx-prism-pop {
+      animation: fxPrismPop 0.46s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes fxPrismPop {
+      0% { opacity: 0.2; transform: translate(-50%, -100%) scale(0.88); text-shadow: -3px 0 rgba(34, 211, 238, 0.8), 3px 0 rgba(168, 85, 247, 0.8); }
+      100% { opacity: 1; transform: translate(-50%, -100%) scale(1); text-shadow: none; }
+    }
+
+    /* 5. Neural Wave (Staggered Word Ripple) */
+    .subtitle-anchor.fx-neural-wave .cap-word {
+      animation: fxNeuralWaveWord 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .subtitle-anchor.fx-neural-wave .cap-word:nth-child(odd) { animation-delay: 0.03s; }
+    .subtitle-anchor.fx-neural-wave .cap-word:nth-child(even) { animation-delay: 0.08s; }
+    @keyframes fxNeuralWaveWord {
+      0% { opacity: 0.3; transform: translate3d(0, 9px, 0) scale(0.95); color: #67e8f9; }
+      60% { transform: translate3d(0, -2px, 0) scale(1.02); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+
+    /* 6. Zero-G Float */
+    .subtitle-anchor.fx-zerog-float {
+      animation: fxZeroGFloat 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes fxZeroGFloat {
+      0% { opacity: 0.2; transform: translate(-50%, calc(-100% - 10px)) scale(1.03); }
+      100% { opacity: 1; transform: translate(-50%, -100%) scale(1); }
+    }
+
+    /* Incremental Word-by-Word Typography & Smooth Fade-and-Rise */
+    .cap-word {
+      display: inline-block;
+      margin: 0 0.14em;
+      padding: 0.03em 0.12em;
+      border-radius: 6px;
+      color: inherit;
+      transition:
+        color 0.22s ease,
+        opacity 0.24s ease,
+        text-shadow 0.24s ease,
+        background-color 0.22s ease,
+        transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .cap-word-enter {
+      animation: wordFadeRise 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @keyframes wordFadeRise {
+      0% {
+        opacity: 0;
+        transform: translate3d(0, 7px, 0);
+      }
+      100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+      }
+    }
+
+    .cap-word-past {
+      opacity: 0.86;
+    }
+
+    .subtitle-anchor.cap-settled .cap-word-past {
+      opacity: 0.98;
+    }
+
+    /* Active Spoken Word Accent */
+    .cap-word-active {
+      color: #67e8f9 !important;
+      opacity: 1 !important;
+      text-shadow:
+        0 0 14px rgba(34, 211, 238, 0.85),
+        0 0 28px rgba(56, 189, 248, 0.55),
+        0 2px 10px rgba(0, 0, 0, 0.95);
+      transform: translate3d(0, -1px, 0);
+    }
+
+    .subtitle-anchor.karaoke-boost .cap-word-active {
+      background: rgba(14, 116, 144, 0.48);
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.45), inset 0 0 0 1px rgba(103, 232, 249, 0.55);
+      padding: 0.03em 0.24em;
+    }
+
+    /* =====================================================================
+       THEME 1: NEON HUD (Electric Cyan + Geometric HUD + Clean Glass)
+    ===================================================================== */
+    .subtitle-anchor.theme-neon-hud {
+      box-shadow:
+        0 10px 32px rgba(0, 0, 0, 0.85),
+        0 0 24px rgba(34, 211, 238, 0.14);
+    }
+
+    /* =====================================================================
+       THEME 2: CINEMATIC (Pure Movie Subtitle Elegance, Minimal Decoration)
+    ===================================================================== */
+    .subtitle-anchor.theme-cinematic .cap-hud-frame,
+    .subtitle-anchor.theme-cinematic .cap-scanline,
+    .subtitle-anchor.theme-cinematic .cap-particles {
+      display: none;
+    }
+
+    .subtitle-anchor.theme-cinematic .cap-ambient-glow {
+      background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.08) 0%, transparent 70%);
+      opacity: 0.5;
+    }
+
+    .subtitle-anchor.theme-cinematic .cap-word-active {
+      color: #f8fafc !important;
+      text-shadow: 0 0 16px rgba(255, 255, 255, 0.55), 0 2px 12px rgba(0, 0, 0, 0.96);
+    }
+
+    /* =====================================================================
+       THEME 3: CYBERPUNK (Cyan + Restrained Violet Accents + Digital Scan)
+    ===================================================================== */
+    .subtitle-anchor.theme-cyberpunk {
+      box-shadow:
+        0 10px 34px rgba(0, 0, 0, 0.88),
+        0 0 26px rgba(139, 92, 246, 0.22);
+    }
+
+    .subtitle-anchor.theme-cyberpunk .cap-ambient-glow {
+      background: radial-gradient(ellipse at center, rgba(34, 211, 238, 0.2) 0%, rgba(168, 85, 247, 0.18) 52%, transparent 76%);
+    }
+
+    .subtitle-anchor.theme-cyberpunk .cap-corner {
+      border-color: rgba(192, 132, 252, 0.88);
+    }
+
+    .subtitle-anchor.theme-cyberpunk .cap-tl,
+    .subtitle-anchor.theme-cyberpunk .cap-br {
+      border-color: rgba(34, 211, 238, 0.9);
+    }
+
+    .subtitle-anchor.theme-cyberpunk .cap-scanline {
+      background: linear-gradient(90deg, transparent 0%, rgba(34, 211, 238, 0.45) 40%, rgba(192, 132, 252, 0.55) 65%, transparent 100%);
+    }
+
+    .subtitle-anchor.theme-cyberpunk .cap-particles span {
+      background: #c084fc;
+      box-shadow: 0 0 8px #a855f7;
+    }
+
+    .subtitle-anchor.theme-cyberpunk .cap-word-active {
+      color: #67e8f9 !important;
+      text-shadow:
+        0 0 12px rgba(34, 211, 238, 0.9),
+        0 0 24px rgba(168, 85, 247, 0.65),
+        0 2px 10px rgba(0, 0, 0, 0.95);
+    }
+
+    /* Keyword Highlight Styling */
+    .kw-highlight {
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.16);
+      padding: 0 5px;
+      border-radius: 6px;
+      border-bottom: 2px solid rgba(56, 189, 248, 0.65);
+    }
+
+    .kw-highlight-alt {
+      color: #facc15;
+      background: rgba(250, 204, 21, 0.16);
+      padding: 0 5px;
+      border-radius: 6px;
+      border-bottom: 2px solid rgba(250, 204, 21, 0.65);
+    }
+
+    /* Accessibility: Respect Reduced Motion Preferences */
+    @media (prefers-reduced-motion: reduce) {
+      .cap-word-enter,
+      .subtitle-anchor.scan-run .cap-scanline,
+      .subtitle-anchor.sentence-pulse,
+      .subtitle-anchor.fx-holo-rise,
+      .subtitle-anchor.fx-kinetic-snap,
+      .subtitle-anchor.fx-laser-sweep,
+      .subtitle-anchor.fx-prism-pop,
+      .subtitle-anchor.fx-neural-wave .cap-word,
+      .subtitle-anchor.fx-zerog-float,
+      .cap-particles span {
+        animation: none !important;
+        transition: none !important;
+      }
+      .cap-scanline,
+      .cap-particles {
+        display: none !important;
+      }
+    }
+
+    /* Styling & Customization Card */
+    .styling-card {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .styling-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .styling-controls-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 14px;
+      align-items: end;
+    }
+
+    @media (max-width: 1280px) {
+      .styling-controls-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .styling-controls-grid {
+        grid-template-columns: repeat(1, minmax(0, 1fr));
+      }
+    }
+
+    .control-col {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.75rem;
+    }
+
+    .control-col label {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+    }
+
+    .swatch-btn {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.15s ease;
+    }
+
+    .swatch-btn:hover {
+      transform: scale(1.18);
+    }
+
+    /* Transcript & Speech Panel */
+    .transcript-card {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .transcript-body {
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .transcript-body {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .speech-box {
+      background: rgba(6, 9, 19, 0.65);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 150px;
+    }
+
+    .speech-box-title {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .interim-text {
+      font-size: 0.98rem;
+      font-weight: 500;
+      color: #a5f3fc;
+      line-height: 1.5;
+      min-height: 48px;
+      max-height: 170px;
+      overflow-y: auto;
+      scroll-behavior: smooth;
+      padding-right: 4px;
+    }
+
+    .interim-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .final-log {
+      max-height: 220px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+
+    .final-entry {
+      padding: 9px 12px;
+      border-radius: 9px;
+      background: rgba(30, 41, 59, 0.45);
+      border-left: 3px solid var(--indigo);
+      font-size: 0.88rem;
+      line-height: 1.45;
+    }
+
+    .final-entry-orig {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* Fullscreen Projector Overlay */
+    .fullscreen-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #000000;
+      display: none;
+      overflow: hidden;
+    }
+
+    .fullscreen-overlay.active {
+      display: block;
+    }
+
+    .fullscreen-overlay video,
+    .fullscreen-overlay canvas,
+    .fullscreen-overlay img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .fs-exit-btn {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      z-index: 30;
+      padding: 9px 16px;
+      border-radius: 11px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      font-size: 0.78rem;
+      font-weight: 600;
+      backdrop-filter: blur(10px);
+      cursor: pointer;
+      transition: opacity 0.3s ease;
+    }
+
+    .fs-slide-bar {
+      position: absolute;
+      bottom: 20px;
+      right: 20px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 11px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      font-size: 0.78rem;
+      backdrop-filter: blur(10px);
+      transition: opacity 0.3s ease;
+    }
+
+    /* Toast Notification */
+    .toast-banner {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(120%);
+      z-index: 10000;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(99, 102, 241, 0.55);
+      color: #f8fafc;
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    .toast-banner.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Slide Bar inside Preview */
+    .slide-nav-pill {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 9px;
+      background: rgba(6, 9, 19, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 0.74rem;
+      color: #f8fafc;
+      backdrop-filter: blur(8px);
+    }
+  </style>
+
+  <!-- Optional Tailwind Play CDN (enhances utility classes when online) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- MediaPipe Face Detection (deferred so it never blocks page render) -->
+  <script defer src="https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/face_detection.js" crossorigin="anonymous"></script>
+
+  <!-- PDF.js & JSZip for direct PDF / PPTX presentation slide rendering -->
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+</head>
+<body>
+
+  <!-- TOP NAVIGATION HEADER -->
+  <header class="app-header">
+    <div class="container-wrap header-inner">
+      <!-- SpeakSpot Brand Logo & Title -->
+      <div class="brand-group">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+            <line x1="12" y1="19" x2="12" y2="22" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">
+            SpeakSpot
+            <span class="brand-badge">Live Head-Tracked AR</span>
+          </h1>
+          <p class="brand-sub">Real-time speech-to-text, live translation &amp; speaker-tracked subtitle projector</p>
+        </div>
+      </div>
+
+      <!-- Primary Session & Projector Controls -->
+      <div class="header-actions">
+        <button id="toggleSessionBtn" type="button" class="btn btn-primary">
+          <span id="sessionBtnDot" class="status-dot" style="background:#fff;"></span>
+          <span id="sessionBtnLabel">Start Session</span>
+        </button>
+
+        <button id="openProjectorBtn" type="button" class="btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+          </svg>
+          <span>Open Projector Mode</span>
+        </button>
+
+        <button id="popoutProjectorBtn" type="button" class="btn btn-violet" title="Open a separate window to drag onto an external projector">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+            <polyline points="15 3 21 3 21 9" />
+            <line x1="10" y1="14" x2="21" y2="3" />
+          </svg>
+          <span>External Window</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN DASHBOARD WORKSPACE -->
+  <main class="container-wrap main-stack">
+
+    <!-- 5-CARD LIVE TELEMETRY STATUS STRIP -->
+    <section class="status-grid" aria-label="System Status">
+      <!-- 1. Camera Status -->
+      <div class="glass-card status-card">
+        <div class="status-top">
+          <span class="status-label">Camera Feed</span>
+          <span id="camStatusDot" class="status-dot"></span>
+        </div>
+        <div id="camStatusText" class="status-value">Standby</div>
+        <div id="camStatusSub" class="status-sub">Click Start Session to connect</div>
+      </div>
+
+      <!-- 2. Microphone & Live Waveform -->
+      <div class="glass-card status-card">
+        <div class="status-top">
+          <span class="status-label">Microphone Audio</span>
+          <span id="micStatusDot" class="status-dot"></span>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div id="micStatusText" class="status-value">Muted / Ready</div>
+          <canvas id="waveformCanvas" width="96" height="24" style="width:96px;height:24px;border-radius:6px;background:rgba(15,23,42,0.7);"></canvas>
+        </div>
+        <div id="micStatusSub" class="status-sub">Web Speech API ready</div>
+      </div>
+
+      <!-- 3. Face Tracking Status -->
+      <div class="glass-card status-card">
+        <div class="status-top">
+          <span class="status-label">Face Detection</span>
+          <span id="faceStatusDot" class="status-dot"></span>
+        </div>
+        <div id="faceStatusText" class="status-value">Waiting</div>
+        <div id="faceStatusSub" class="status-sub">MediaPipe Face Tracking</div>
+      </div>
+
+      <!-- 4. Speech Recognition Status -->
+      <div class="glass-card status-card">
+        <div class="status-top">
+          <span class="status-label">Speech Recognition</span>
+          <span id="speechStatusDot" class="status-dot"></span>
+        </div>
+        <div id="speechStatusText" class="status-value">Idle</div>
+        <div id="speechStatusSub" class="status-sub">English (US)</div>
+      </div>
+
+      <!-- 5. Live Translation Status -->
+      <div class="glass-card status-card">
+        <div class="status-top">
+          <span class="status-label">Live Translation</span>
+          <span id="transStatusDot" class="status-dot"></span>
+        </div>
+        <div id="transStatusText" class="status-value">Off (Original)</div>
+        <div id="transStatusSub" class="status-sub">ML &#8644; EN ready</div>
+      </div>
+    </section>
+
+    <!-- CAMERA PREVIEW & LIVE PROJECTOR OUTPUT ROW -->
+    <section class="stage-grid">
+      <!-- LEFT: LIVE CAMERA & FACE TRACKING -->
+      <div class="glass-card panel-card">
+        <div class="panel-header">
+          <div class="panel-title-wrap">
+            <span class="status-dot dot-cyan"></span>
+            <h2 class="panel-title">Camera &amp; Face Tracking</h2>
+          </div>
+
+          <div class="panel-controls">
+            <select id="cameraSelect" aria-label="Select Camera" class="form-select" style="max-width:175px;">
+              <option value="">Default Camera</option>
+            </select>
+            <button id="refreshCamerasBtn" type="button" class="btn btn-icon" title="Refresh camera list">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10" />
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Camera Viewport -->
+        <div class="viewport-box" id="cameraViewport">
+          <video id="cameraVideo" class="mirror-video" autoplay playsinline muted></video>
+          <canvas id="trackingCanvas"></canvas>
+
+          <div id="cameraPlaceholder" class="viewport-placeholder">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+              <circle cx="12" cy="13" r="4" />
+            </svg>
+            <div>Camera preview will appear here once you click <strong>Start Session</strong>.</div>
+          </div>
+        </div>
+
+        <!-- Tracking Sliders Footer -->
+        <div class="panel-footer">
+          <div class="slider-field">
+            <div class="slider-label-row">
+              <span>Caption Height</span>
+              <span id="offsetValue" class="mono-val">+15%</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button id="lowerCaptionBtn" type="button" class="btn btn-sm" style="padding:2px 7px;font-size:0.72rem;" title="Lower captions">&minus;</button>
+              <input id="headOffsetSlider" type="range" min="-20" max="65" value="15" aria-label="Caption Height Above Head" />
+              <button id="raiseCaptionBtn" type="button" class="btn btn-sm btn-cyan" style="padding:2px 7px;font-size:0.72rem;" title="Raise captions higher above head">+</button>
+            </div>
+          </div>
+
+          <label class="slider-field">
+            <div class="slider-label-row">
+              <span>Smoothing</span>
+              <span id="smoothingValue" class="mono-val">80%</span>
+            </div>
+            <input id="smoothingSlider" type="range" min="10" max="95" value="80" />
+          </label>
+
+          <label style="display:flex;align-items:center;justify-content:flex-end;gap:8px;cursor:pointer;color:var(--text-muted);">
+            <span>Mirror Tracking</span>
+            <input id="mirrorToggle" type="checkbox" checked />
+          </label>
+        </div>
+      </div>
+
+      <!-- RIGHT: LIVE PROJECTOR OUTPUT PREVIEW -->
+      <div class="glass-card panel-card">
+        <div class="panel-header">
+          <div class="panel-title-wrap">
+            <span class="status-dot dot-indigo"></span>
+            <h2 class="panel-title">Live Projector Output Preview</h2>
+          </div>
+
+          <div class="panel-controls">
+            <input id="slideFileInput" type="file" accept=".pptx,.pdf,image/*" multiple class="hidden" />
+            <button id="loadSlidesBtn" type="button" class="btn btn-sm btn-violet" title="Upload a PowerPoint (.pptx), PDF, or slide images">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="12" y1="18" x2="12" y2="12" />
+                <polyline points="9 15 12 12 15 15" />
+              </svg>
+              <span>Load PPT / PDF</span>
+            </button>
+
+            <button id="shareScreenBtn" type="button" class="btn btn-sm btn-cyan" title="Share a live presentation window or screen">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+                <line x1="8" y1="21" x2="16" y2="21" />
+                <line x1="12" y1="17" x2="12" y2="21" />
+              </svg>
+              <span id="shareScreenLabel">Share Screen</span>
+            </button>
+
+            <button id="previewFullscreenBtn" type="button" class="btn btn-sm">
+              <span>Fullscreen &rarr;</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Projector Stage -->
+        <div class="viewport-box" id="previewStage" style="background:#000000;">
+          <!-- Optional Shared Screen Video -->
+          <video id="previewScreenVideo" class="hidden" autoplay playsinline muted style="object-fit:contain;z-index:1;"></video>
+
+          <!-- Optional Uploaded Slide Canvas / Image -->
+          <canvas id="previewSlideCanvas" class="hidden" style="object-fit:contain;z-index:2;"></canvas>
+
+          <!-- Subtle Grid Guides -->
+          <div id="previewGridGuide" style="position:absolute;inset:0;pointer-events:none;z-index:3;background-image:linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);background-size:10% 10%;"></div>
+
+          <!-- Head-Tracked Live Subtitle Box -->
+          <div id="previewSubtitleBox" class="subtitle-anchor theme-neon-hud" style="color:#ffffff;font-size:24px;">
+            <div class="cap-ambient-glow" aria-hidden="true"></div>
+            <div class="cap-hud-frame" aria-hidden="true">
+              <span class="cap-corner cap-tl"></span>
+              <span class="cap-corner cap-tr"></span>
+              <span class="cap-corner cap-bl"></span>
+              <span class="cap-corner cap-br"></span>
+            </div>
+            <div class="cap-scanline" aria-hidden="true"></div>
+            <div class="cap-particles" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
+            <div id="previewSubtitleText" class="subtitle-text-inner">
+              Subtitles will follow the presenter's head here...
+            </div>
+          </div>
+
+          <!-- Slide Navigation Overlay (Visible when slides are loaded) -->
+          <div id="previewSlideNav" class="slide-nav-pill hidden">
+            <button id="prevSlideBtn" type="button" class="btn btn-sm" style="padding:3px 8px;">&larr;</button>
+            <span id="slideCounterText" class="mono-val">1 / 1</span>
+            <button id="nextSlideBtn" type="button" class="btn btn-sm" style="padding:3px 8px;">&rarr;</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SUBTITLE STYLING, PRESETS & KARAOKE EFFECTS CARD -->
+    <section class="glass-card styling-card">
+      <div class="styling-header">
+        <div class="panel-title-wrap">
+          <span class="status-dot dot-amber"></span>
+          <h2 class="panel-title">Subtitle Styling, Display Presets &amp; Effects</h2>
+        </div>
+
+        <div class="panel-controls">
+          <!-- Display Style Preset -->
+          <div style="display:flex;align-items:center;gap:6px;font-size:0.75rem;">
+            <label for="displayStyleSelect" style="color:var(--text-muted);font-weight:600;">Caption Theme:</label>
+            <select id="displayStyleSelect" class="form-select">
+              <option value="neon-hud" selected>Mode 1 — Neon HUD</option>
+              <option value="cinematic">Mode 2 — Cinematic</option>
+              <option value="cyberpunk">Mode 3 — Cyberpunk</option>
+              <option value="high-contrast">High Contrast</option>
+              <option value="accessibility">Large Accessibility Text</option>
+              <option value="keywords">Color-Highlighted Keywords</option>
+            </select>
+          </div>
+
+          <!-- Pre-Session Karaoke Word-by-Word Toggle -->
+          <label id="karaokeLabel" style="display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:9px;background:rgba(99,102,241,0.14);border:1px solid rgba(99,102,241,0.35);font-size:0.75rem;font-weight:600;color:#e0e7ff;cursor:pointer;" title="Enable before starting a session to highlight each spoken word karaoke-style">
+            <input id="karaokeToggle" type="checkbox" />
+            <span>Karaoke Word Highlight</span>
+            <span id="karaokeLockBadge" style="font-size:0.65rem;color:#a5b4fc;">(Pre-session)</span>
+          </label>
+
+          <!-- Random Caption Effects Toggle -->
+          <label style="display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:9px;background:rgba(6,182,212,0.14);border:1px solid rgba(34,211,238,0.35);font-size:0.75rem;font-weight:600;color:#a5f3fc;cursor:pointer;" title="Automatically applies cool randomized entrance and glow animations to displayed captions">
+            <input id="randomFxToggle" type="checkbox" checked />
+            <span>Random Caption FX</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- 6-Column Appearance Controls -->
+      <div class="styling-controls-grid">
+        <!-- 1. Projector Background -->
+        <div class="control-col">
+          <label for="bgModeSelect">Projector Background</label>
+          <select id="bgModeSelect" class="form-select">
+            <option value="black">Black Screen</option>
+            <option value="slides">Uploaded PPT / PDF</option>
+            <option value="screen">Live Screen Share</option>
+            <option value="chroma">Chroma Green (OBS)</option>
+          </select>
+        </div>
+
+        <!-- 2. Font Style -->
+        <div class="control-col">
+          <label for="fontFamilySelect">Font Style</label>
+          <select id="fontFamilySelect" class="form-select">
+            <option value="'Space Grotesk', 'Inter', 'Noto Sans Malayalam', sans-serif" selected>Space Grotesk (Futuristic)</option>
+            <option value="'Inter', 'Noto Sans Malayalam', sans-serif">Inter (Modern Sans)</option>
+            <option value="'Poppins', 'Noto Sans Malayalam', sans-serif">Poppins (Geometric)</option>
+            <option value="'Roboto', 'Noto Sans Malayalam', sans-serif">Roboto (Clean)</option>
+            <option value="'Playfair Display', 'Noto Sans Malayalam', serif">Playfair (Serif)</option>
+            <option value="'JetBrains Mono', 'Noto Sans Malayalam', monospace">JetBrains Mono</option>
+            <option value="'Noto Sans Malayalam', 'Inter', sans-serif">Noto Sans Malayalam</option>
+          </select>
+        </div>
+
+        <!-- 3. Font Size -->
+        <div class="control-col">
+          <div class="slider-label-row">
+            <label for="fontSizeSlider">Projector Font Size</label>
+            <span id="fontSizeValue" class="mono-val">44px</span>
+          </div>
+          <div style="height:36px;display:flex;align-items:center;">
+            <input id="fontSizeSlider" type="range" min="20" max="76" value="44" />
+          </div>
+        </div>
+
+        <!-- 4. Font Color -->
+        <div class="control-col">
+          <label for="fontColorPicker">Font Color</label>
+          <div class="color-row">
+            <input id="fontColorPicker" type="color" value="#ffffff" />
+            <button type="button" class="swatch-btn" data-font-swatch="#ffffff" style="background:#ffffff;" title="White"></button>
+            <button type="button" class="swatch-btn" data-font-swatch="#fde047" style="background:#fde047;" title="Yellow"></button>
+            <button type="button" class="swatch-btn" data-font-swatch="#38bdf8" style="background:#38bdf8;" title="Cyan"></button>
+            <button type="button" class="swatch-btn" data-font-swatch="#0f172a" style="background:#0f172a;" title="Dark Slate"></button>
+          </div>
+        </div>
+
+        <!-- 5. Highlight Color -->
+        <div class="control-col">
+          <label for="highlightColorPicker">Highlight Backdrop</label>
+          <div class="color-row">
+            <input id="highlightColorPicker" type="color" value="#000000" />
+            <button type="button" class="swatch-btn" data-bg-swatch="#000000" style="background:#000000;" title="Black"></button>
+            <button type="button" class="swatch-btn" data-bg-swatch="#1e1b4b" style="background:#1e1b4b;" title="Deep Indigo"></button>
+            <button type="button" class="swatch-btn" data-bg-swatch="#facc15" style="background:#facc15;" title="Yellow"></button>
+            <button type="button" class="swatch-btn" data-bg-swatch="#ffffff" style="background:#ffffff;" title="White"></button>
+          </div>
+        </div>
+
+        <!-- 6. Highlight Opacity -->
+        <div class="control-col">
+          <div class="slider-label-row">
+            <label for="highlightOpacitySlider">Backdrop Opacity</label>
+            <span id="highlightOpacityValue" class="mono-val">28%</span>
+          </div>
+          <div style="height:36px;display:flex;align-items:center;">
+            <input id="highlightOpacitySlider" type="range" min="0" max="100" value="28" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LIVE SPEECH-TO-TEXT & TRANSLATION TRANSCRIPT PANEL -->
+    <section class="glass-card transcript-card">
+      <div class="panel-header">
+        <div class="panel-title-wrap">
+          <span class="status-dot dot-emerald"></span>
+          <h2 class="panel-title">Live Speech-to-Text &amp; Real-Time Translation</h2>
+        </div>
+
+        <div class="panel-controls">
+          <!-- Spoken Language -->
+          <div style="display:flex;align-items:center;gap:6px;font-size:0.75rem;">
+            <label for="speechLangSelect" style="color:var(--text-muted);">Speak:</label>
+            <select id="speechLangSelect" class="form-select">
+              <option value="en-US" selected>English (US)</option>
+              <option value="en-IN">English (India)</option>
+              <option value="en-GB">English (UK)</option>
+              <option value="ml-IN">Malayalam (മലയാളം)</option>
+              <option value="hi-IN">Hindi (हिन्दी)</option>
+              <option value="ta-IN">Tamil (தமிழ்)</option>
+              <option value="es-ES">Spanish</option>
+              <option value="fr-FR">French</option>
+            </select>
+          </div>
+
+          <!-- Quick Malayalam <-> English Swap -->
+          <button id="swapMlEnBtn" type="button" class="btn btn-sm btn-violet" title="Swap Malayalam -> English and English -> Malayalam">
+            ML &#8644; EN
+          </button>
+
+          <!-- Target Translation Language -->
+          <div style="display:flex;align-items:center;gap:6px;font-size:0.75rem;">
+            <label for="translateLangSelect" style="color:var(--text-muted);">Translate:</label>
+            <select id="translateLangSelect" class="form-select">
+              <option value="off" selected>Off (Original)</option>
+              <option value="en">English</option>
+              <option value="ml">Malayalam (മലയാളം)</option>
+              <option value="hi">Hindi (हिन्दी)</option>
+              <option value="ta">Tamil (தமிழ்)</option>
+              <option value="es">Spanish</option>
+              <option value="fr">French</option>
+            </select>
+          </div>
+
+          <button id="toggleMicBtn" type="button" class="btn btn-sm btn-emerald">
+            Start Mic
+          </button>
+
+          <button id="clearTranscriptBtn" type="button" class="btn btn-sm">
+            Clear Transcript
+          </button>
+        </div>
+      </div>
+
+      <!-- Interim & Finalized Transcript Split -->
+      <div class="transcript-body">
+        <!-- Live Active 2-Line Speech Stream -->
+        <div class="speech-box">
+          <div class="speech-box-title">
+            <span>Live Active Caption (2-Line Window)</span>
+            <span id="interimBadge" style="color:#22d3ee;">AUTO-PURGE RAM</span>
+          </div>
+          <div id="interimOutput" class="interim-text">Speak into your microphone to see live speech appear here...</div>
+          <div id="interimOriginalSub" class="interim-sub hidden"></div>
+        </div>
+
+        <!-- Ephemeral Memory-Purged Transcript Status -->
+        <div class="speech-box">
+          <div class="speech-box-title">
+            <span>Memory-Efficient Output</span>
+            <span id="finalCountBadge">0 in RAM (Auto-purged)</span>
+          </div>
+          <div id="finalTranscriptList" class="final-log">
+            <div style="color:var(--text-muted);font-size:0.82rem;">Displayed text is automatically cleared from memory after presentation for zero RAM buildup.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FULLSCREEN CLEAN PROJECTOR OVERLAY -->
+  <div id="fullscreenProjector" class="fullscreen-overlay" role="dialog" aria-label="Projector Mode">
+    <!-- Optional Live Screen Share in Fullscreen -->
+    <video id="fsScreenVideo" class="hidden" autoplay playsinline muted></video>
+
+    <!-- Optional Uploaded Slide in Fullscreen -->
+    <canvas id="fsSlideCanvas" class="hidden"></canvas>
+
+    <!-- Head-Tracked Large Projector Subtitle -->
+    <div id="fsSubtitleBox" class="subtitle-anchor theme-neon-hud" style="color:#ffffff;font-size:44px;">
+      <div class="cap-ambient-glow" aria-hidden="true"></div>
+      <div class="cap-hud-frame" aria-hidden="true">
+        <span class="cap-corner cap-tl"></span>
+        <span class="cap-corner cap-tr"></span>
+        <span class="cap-corner cap-bl"></span>
+        <span class="cap-corner cap-br"></span>
+      </div>
+      <div class="cap-scanline" aria-hidden="true"></div>
+      <div class="cap-particles" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </div>
+      <div id="fsSubtitleText" class="subtitle-text-inner">
+        SpeakSpot Projector Ready
+      </div>
+    </div>
+
+    <!-- Subtle Exit Button (auto-hides until mouse moves) -->
+    <button id="exitProjectorBtn" type="button" class="fs-exit-btn">
+      Exit Projector (ESC)
+    </button>
+
+    <!-- Subtle Slide Controls in Fullscreen -->
+    <div id="fsSlideControls" class="fs-slide-bar hidden">
+      <button id="fsPrevSlideBtn" type="button" class="btn btn-sm" style="padding:4px 9px;">&larr;</button>
+      <span id="fsSlideCounter" class="mono-val">1 / 1</span>
+      <button id="fsNextSlideBtn" type="button" class="btn btn-sm" style="padding:4px 9px;">&rarr;</button>
+    </div>
+  </div>
+
+  <!-- NON-BLOCKING TOAST MESSAGE -->
+  <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
+
+  <!-- APPLICATION SCRIPT -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+         1. APPLICATION STATE
+      ===================================================================== */
+      const state = {
+        sessionActive: false,
+        micActive: false,
+        cameraActive: false,
+        faceDetected: false,
+        headOffsetPct: 15,
+        smoothingFactor: 0.80,
+        mirrorTracking: true,
+
+        // Normalized target & smoothed coordinates (0..1)
+        targetX: 0.5,
+        targetY: 0.33,
+        smoothX: 0.5,
+        smoothY: 0.33,
+        lastFaceBox: null,
+
+        // Speech, Translation & High-Throughput Buffer State
+        speechLang: 'en-US',
+        translateLang: 'off',
+        interimText: '',
+        latestDisplayText: '',
+        isFinalText: false,
+        rollingWords: [],
+        dashboardStreamWords: [],
+        finalSegments: [],
+        lastSpeechActivityAt: 0,
+        utteranceStartedAt: 0,
+        lastPartialText: '',
+        micLevel: 0,
+        speechWatchdogTimer: null,
+        speechRestartTimer: null,
+        speechSessionCount: 0,
+
+        // Styling & Preset State
+        displayStyle: 'neon-hud',
+        karaokeEnabled: false,
+        randomFxEnabled: true,
+        currentRandomFx: 'fx-holo-rise',
+        bgMode: 'black',
+        fontFamily: "'Space Grotesk', 'Inter', 'Noto Sans Malayalam', sans-serif",
+        fontSize: 44,
+        fontColor: '#ffffff',
+        highlightColor: '#000000',
+        highlightOpacity: 0.28,
+
+        // Presentation Slides & Screen Share State
+        slides: [],
+        currentSlideIdx: 0,
+        screenStream: null,
+        popoutWindow: null,
+
+        // MediaPipe, Audio Waveform & Animation Loops
+        cameraStream: null,
+        faceDetection: null,
+        faceProcessing: false,
+        trackingRaf: null,
+        recognition: null,
+        audioCtx: null,
+        analyser: null,
+        audioStream: null,
+        waveformRaf: null,
+        translateTimer: null,
+        autoPurgeTimer: null,
+        toastTimer: null,
+        fsHideTimer: null
+      };
+
+      /* =====================================================================
+         2. DOM ELEMENT REFERENCES
+      ===================================================================== */
+      const el = {
+        toggleSessionBtn: document.getElementById('toggleSessionBtn'),
+        sessionBtnDot: document.getElementById('sessionBtnDot'),
+        sessionBtnLabel: document.getElementById('sessionBtnLabel'),
+        openProjectorBtn: document.getElementById('openProjectorBtn'),
+        popoutProjectorBtn: document.getElementById('popoutProjectorBtn'),
+
+        camStatusDot: document.getElementById('camStatusDot'),
+        camStatusText: document.getElementById('camStatusText'),
+        camStatusSub: document.getElementById('camStatusSub'),
+
+        micStatusDot: document.getElementById('micStatusDot'),
+        micStatusText: document.getElementById('micStatusText'),
+        micStatusSub: document.getElementById('micStatusSub'),
+        waveformCanvas: document.getElementById('waveformCanvas'),
+
+        faceStatusDot: document.getElementById('faceStatusDot'),
+        faceStatusText: document.getElementById('faceStatusText'),
+        faceStatusSub: document.getElementById('faceStatusSub'),
+
+        speechStatusDot: document.getElementById('speechStatusDot'),
+        speechStatusText: document.getElementById('speechStatusText'),
+        speechStatusSub: document.getElementById('speechStatusSub'),
+
+        transStatusDot: document.getElementById('transStatusDot'),
+        transStatusText: document.getElementById('transStatusText'),
+        transStatusSub: document.getElementById('transStatusSub'),
+
+        cameraSelect: document.getElementById('cameraSelect'),
+        refreshCamerasBtn: document.getElementById('refreshCamerasBtn'),
+        cameraViewport: document.getElementById('cameraViewport'),
+        cameraVideo: document.getElementById('cameraVideo'),
+        trackingCanvas: document.getElementById('trackingCanvas'),
+        cameraPlaceholder: document.getElementById('cameraPlaceholder'),
+        lowerCaptionBtn: document.getElementById('lowerCaptionBtn'),
+        raiseCaptionBtn: document.getElementById('raiseCaptionBtn'),
+        headOffsetSlider: document.getElementById('headOffsetSlider'),
+        offsetValue: document.getElementById('offsetValue'),
+        smoothingSlider: document.getElementById('smoothingSlider'),
+        smoothingValue: document.getElementById('smoothingValue'),
+        mirrorToggle: document.getElementById('mirrorToggle'),
+
+        slideFileInput: document.getElementById('slideFileInput'),
+        loadSlidesBtn: document.getElementById('loadSlidesBtn'),
+        shareScreenBtn: document.getElementById('shareScreenBtn'),
+        shareScreenLabel: document.getElementById('shareScreenLabel'),
+        previewFullscreenBtn: document.getElementById('previewFullscreenBtn'),
+
+        previewStage: document.getElementById('previewStage'),
+        previewScreenVideo: document.getElementById('previewScreenVideo'),
+        previewSlideCanvas: document.getElementById('previewSlideCanvas'),
+        previewGridGuide: document.getElementById('previewGridGuide'),
+        previewSubtitleBox: document.getElementById('previewSubtitleBox'),
+        previewSubtitleText: document.getElementById('previewSubtitleText'),
+        previewSlideNav: document.getElementById('previewSlideNav'),
+        prevSlideBtn: document.getElementById('prevSlideBtn'),
+        slideCounterText: document.getElementById('slideCounterText'),
+        nextSlideBtn: document.getElementById('nextSlideBtn'),
+
+        displayStyleSelect: document.getElementById('displayStyleSelect'),
+        karaokeToggle: document.getElementById('karaokeToggle'),
+        karaokeLockBadge: document.getElementById('karaokeLockBadge'),
+        randomFxToggle: document.getElementById('randomFxToggle'),
+        bgModeSelect: document.getElementById('bgModeSelect'),
+        fontFamilySelect: document.getElementById('fontFamilySelect'),
+        fontSizeSlider: document.getElementById('fontSizeSlider'),
+        fontSizeValue: document.getElementById('fontSizeValue'),
+        fontColorPicker: document.getElementById('fontColorPicker'),
+        highlightColorPicker: document.getElementById('highlightColorPicker'),
+        highlightOpacitySlider: document.getElementById('highlightOpacitySlider'),
+        highlightOpacityValue: document.getElementById('highlightOpacityValue'),
+
+        speechLangSelect: document.getElementById('speechLangSelect'),
+        swapMlEnBtn: document.getElementById('swapMlEnBtn'),
+        translateLangSelect: document.getElementById('translateLangSelect'),
+        toggleMicBtn: document.getElementById('toggleMicBtn'),
+        clearTranscriptBtn: document.getElementById('clearTranscriptBtn'),
+
+        interimBadge: document.getElementById('interimBadge'),
+        interimOutput: document.getElementById('interimOutput'),
+        interimOriginalSub: document.getElementById('interimOriginalSub'),
+        finalCountBadge: document.getElementById('finalCountBadge'),
+        finalTranscriptList: document.getElementById('finalTranscriptList'),
+
+        fullscreenProjector: document.getElementById('fullscreenProjector'),
+        fsScreenVideo: document.getElementById('fsScreenVideo'),
+        fsSlideCanvas: document.getElementById('fsSlideCanvas'),
+        fsSubtitleBox: document.getElementById('fsSubtitleBox'),
+        fsSubtitleText: document.getElementById('fsSubtitleText'),
+        exitProjectorBtn: document.getElementById('exitProjectorBtn'),
+        fsSlideControls: document.getElementById('fsSlideControls'),
+        fsPrevSlideBtn: document.getElementById('fsPrevSlideBtn'),
+        fsSlideCounter: document.getElementById('fsSlideCounter'),
+        fsNextSlideBtn: document.getElementById('fsNextSlideBtn'),
+
+        toastBanner: document.getElementById('toastBanner')
+      };
+
+      /* =====================================================================
+         3. UTILITY & STATUS HELPERS
+      ===================================================================== */
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(message, durationMs = 3400) {
+        el.toastBanner.textContent = message;
+        el.toastBanner.classList.add('show');
+        clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(() => {
+          el.toastBanner.classList.remove('show');
+        }, durationMs);
+      }
+
+      function setStatusDot(dotEl, colorClass) {
+        dotEl.className = 'status-dot';
+        if (colorClass) dotEl.classList.add(colorClass);
+      }
+
+      function hexToRgba(hex, alpha) {
+        const clean = hex.replace('#', '');
+        const full = clean.length === 3
+          ? clean.split('').map((c) => c + c).join('')
+          : clean;
+        const num = parseInt(full, 16);
+        if (Number.isNaN(num)) return `rgba(0, 0, 0, ${alpha})`;
+        const r = (num >> 16) & 255;
+        const g = (num >> 8) & 255;
+        const b = num & 255;
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+      }
+
+      /* =====================================================================
+         4. MICROPHONE AUDIO WAVEFORM & VOICE ENERGY DETECTOR
+      ===================================================================== */
+      async function startAudioWaveform() {
+        try {
+          if (state.audioStream && state.analyser) return;
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+
+          const ctx = new AudioCtx();
+          const source = ctx.createMediaStreamSource(stream);
+          const analyser = ctx.createAnalyser();
+          analyser.fftSize = 64;
+          source.connect(analyser);
+
+          state.audioStream = stream;
+          state.audioCtx = ctx;
+          state.analyser = analyser;
+
+          const data = new Uint8Array(analyser.frequencyBinCount);
+          const wCtx = el.waveformCanvas.getContext('2d');
+
+          function drawWave() {
+            if (!state.analyser) return;
+            state.analyser.getByteFrequencyData(data);
+
+            // Compute average RMS/energy so speech watchdog knows if user is talking
+            let sum = 0;
+            for (let i = 0; i < data.length; i++) {
+              sum += data[i];
+            }
+            state.micLevel = sum / (data.length * 255);
+
+            wCtx.clearRect(0, 0, el.waveformCanvas.width, el.waveformCanvas.height);
+            const bars = 16;
+            const barWidth = 4;
+            const gap = 2;
+
+            for (let i = 0; i < bars; i++) {
+              const val = data[i] / 255;
+              const barH = Math.max(3, val * (el.waveformCanvas.height - 4));
+              const x = i * (barWidth + gap) + 2;
+              const y = (el.waveformCanvas.height - barH) / 2;
+
+              wCtx.fillStyle = val > 0.45 ? '#22d3ee' : '#6366f1';
+              wCtx.beginPath();
+              wCtx.roundRect(x, y, barWidth, barH, 2);
+              wCtx.fill();
+            }
+
+            state.waveformRaf = requestAnimationFrame(drawWave);
+          }
+
+          drawWave();
+        } catch (err) {
+          console.warn('Audio waveform visualizer unavailable:', err);
+        }
+      }
+
+      function stopAudioWaveform() {
+        if (state.waveformRaf) {
+          cancelAnimationFrame(state.waveformRaf);
+          state.waveformRaf = null;
+        }
+        if (state.audioStream) {
+          state.audioStream.getTracks().forEach((t) => t.stop());
+          state.audioStream = null;
+        }
+        if (state.audioCtx) {
+          state.audioCtx.close().catch(() => {});
+          state.audioCtx = null;
+        }
+        state.analyser = null;
+        state.micLevel = 0;
+
+        const wCtx = el.waveformCanvas.getContext('2d');
+        wCtx.clearRect(0, 0, el.waveformCanvas.width, el.waveformCanvas.height);
+      }
+
+      /* =====================================================================
+         5. CAMERA ENUMERATION & MEDIAPIPE FACE TRACKING
+      ===================================================================== */
+      async function populateCameras() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+        try {
+          const devices = await navigator.mediaDevices.enumerateDevices();
+          const videoInputs = devices.filter((d) => d.kind === 'videoinput');
+          const previousVal = el.cameraSelect.value;
+
+          el.cameraSelect.innerHTML = '';
+          if (videoInputs.length === 0) {
+            const opt = document.createElement('option');
+            opt.value = '';
+            opt.textContent = 'Default Camera';
+            el.cameraSelect.appendChild(opt);
+            return;
+          }
+
+          videoInputs.forEach((device, idx) => {
+            const opt = document.createElement('option');
+            opt.value = device.deviceId;
+            opt.textContent = device.label || `Camera ${idx + 1}`;
+            el.cameraSelect.appendChild(opt);
+          });
+
+          if (previousVal && videoInputs.some((d) => d.deviceId === previousVal)) {
+            el.cameraSelect.value = previousVal;
+          }
+        } catch (err) {
+          console.warn('Could not enumerate cameras:', err);
+        }
+      }
+
+      function initMediaPipeFaceDetection() {
+        if (state.faceDetection) return true;
+        if (typeof window.FaceDetection === 'undefined') {
+          return false;
+        }
+
+        try {
+          const fd = new window.FaceDetection({
+            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/${file}`
+          });
+
+          fd.setOptions({
+            model: 'short',
+            minDetectionConfidence: 0.55
+          });
+
+          fd.onResults((results) => {
+            state.faceProcessing = false;
+            const detections = (results && results.detections) || [];
+            if (detections.length > 0 && detections[0].boundingBox) {
+              const box = detections[0].boundingBox;
+              state.faceDetected = true;
+              state.lastFaceBox = box;
+
+              // Calculate horizontal center and vertical elevation above head
+              const rawCenterX = box.xCenter;
+              state.targetX = state.mirrorTracking ? 1 - rawCenterX : rawCenterX;
+              updateTargetYFromOffset();
+
+              setStatusDot(el.faceStatusDot, 'dot-cyan');
+              el.faceStatusText.textContent = 'Presenter Locked';
+              el.faceStatusSub.textContent = `X: ${Math.round(state.targetX * 100)}% • Y: ${Math.round(state.targetY * 100)}%`;
+            } else {
+              state.faceDetected = false;
+              state.lastFaceBox = null;
+              setStatusDot(el.faceStatusDot, 'dot-amber');
+              el.faceStatusText.textContent = 'Searching...';
+              el.faceStatusSub.textContent = 'Move into camera frame';
+            }
+          });
+
+          state.faceDetection = fd;
+          return true;
+        } catch (err) {
+          console.warn('MediaPipe initialization error:', err);
+          return false;
+        }
+      }
+
+      function updateTargetYFromOffset() {
+        const baseTopY = (state.faceDetected && state.lastFaceBox)
+          ? Math.max(0.04, state.lastFaceBox.yCenter - state.lastFaceBox.height * 0.5)
+          : 0.48;
+        state.targetY = Math.max(0.01, Math.min(0.95, baseTopY - state.headOffsetPct / 100));
+      }
+
+      function setCaptionHeightOffset(newPct) {
+        const clamped = Math.max(-20, Math.min(65, Math.round(newPct)));
+        state.headOffsetPct = clamped;
+        el.headOffsetSlider.value = String(clamped);
+        el.offsetValue.textContent = `${clamped > 0 ? '+' : ''}${clamped}%`;
+        updateTargetYFromOffset();
+
+        // Update preview immediately even when camera tracking loop is idle
+        if (!state.trackingRaf) {
+          state.smoothY = state.targetY;
+          positionSubtitleWithinStage(el.previewSubtitleBox, el.previewStage, state.smoothX, state.smoothY);
+          if (el.fullscreenProjector.classList.contains('active')) {
+            positionSubtitleWithinStage(el.fsSubtitleBox, el.fullscreenProjector, state.smoothX, state.smoothY);
+          }
+          if (state.popoutWindow && !state.popoutWindow.closed) {
+            state.popoutWindow.postMessage({
+              type: 'SPEAKSPOT_POS',
+              x: state.smoothX,
+              y: state.smoothY
+            }, '*');
+          }
+        }
+      }
+
+      async function startCamera() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast('Camera API is not supported in this browser.');
+          return false;
+        }
+
+        try {
+          stopCameraStreamOnly();
+          const deviceId = el.cameraSelect.value;
+          const constraints = {
+            video: deviceId
+              ? { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }
+              : { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
+            audio: false
+          };
+
+          const stream = await navigator.mediaDevices.getUserMedia(constraints);
+          state.cameraStream = stream;
+          el.cameraVideo.srcObject = stream;
+          await el.cameraVideo.play();
+
+          state.cameraActive = true;
+          el.cameraPlaceholder.classList.add('hidden');
+          setStatusDot(el.camStatusDot, 'dot-emerald');
+          el.camStatusText.textContent = 'Live Active';
+          el.camStatusSub.textContent = `${el.cameraVideo.videoWidth || 1280}×${el.cameraVideo.videoHeight || 720} HD`;
+
+          await populateCameras();
+          initMediaPipeFaceDetection();
+          startTrackingLoop();
+          return true;
+        } catch (err) {
+          state.cameraActive = false;
+          setStatusDot(el.camStatusDot, 'dot-rose');
+          el.camStatusText.textContent = 'Permission Denied';
+          el.camStatusSub.textContent = 'Allow camera access in browser';
+          showToast('Camera access failed: ' + (err.message || 'Check permissions'));
+          return false;
+        }
+      }
+
+      function stopCameraStreamOnly() {
+        if (state.cameraStream) {
+          state.cameraStream.getTracks().forEach((t) => t.stop());
+          state.cameraStream = null;
+        }
+        el.cameraVideo.srcObject = null;
+        state.cameraActive = false;
+      }
+
+      function stopCamera() {
+        if (state.trackingRaf) {
+          cancelAnimationFrame(state.trackingRaf);
+          state.trackingRaf = null;
+        }
+        stopCameraStreamOnly();
+        state.faceDetected = false;
+        state.lastFaceBox = null;
+        el.cameraPlaceholder.classList.remove('hidden');
+
+        const ctx = el.trackingCanvas.getContext('2d');
+        ctx.clearRect(0, 0, el.trackingCanvas.width, el.trackingCanvas.height);
+
+        setStatusDot(el.camStatusDot, '');
+        el.camStatusText.textContent = 'Standby';
+        el.camStatusSub.textContent = 'Camera paused';
+
+        setStatusDot(el.faceStatusDot, '');
+        el.faceStatusText.textContent = 'Waiting';
+        el.faceStatusSub.textContent = 'MediaPipe Face Tracking';
+      }
+
+      function drawTrackingOverlay() {
+        const canvas = el.trackingCanvas;
+        const container = el.cameraViewport || canvas.parentElement;
+        if (!canvas || !container) return;
+
+        const rect = container.getBoundingClientRect();
+        const w = Math.max(1, Math.round(rect.width));
+        const h = Math.max(1, Math.round(rect.height));
+
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, w, h);
+
+        if (!state.faceDetected || !state.lastFaceBox) return;
+
+        const box = state.lastFaceBox;
+        const rawCx = box.xCenter * w;
+        const cx = state.mirrorTracking ? w - rawCx : rawCx;
+        const cy = box.yCenter * h;
+        const bw = box.width * w;
+        const bh = box.height * h;
+        const bx = cx - bw / 2;
+        const by = cy - bh / 2;
+
+        // Futuristic HUD Face Bounding Corners
+        const cornerLen = Math.min(20, bw * 0.22);
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 2.5;
+        ctx.shadowColor = 'rgba(34, 211, 238, 0.7)';
+        ctx.shadowBlur = 8;
+
+        ctx.beginPath();
+        // Top-left
+        ctx.moveTo(bx, by + cornerLen);
+        ctx.lineTo(bx, by);
+        ctx.lineTo(bx + cornerLen, by);
+        // Top-right
+        ctx.moveTo(bx + bw - cornerLen, by);
+        ctx.lineTo(bx + bw, by);
+        ctx.lineTo(bx + bw, by + cornerLen);
+        // Bottom-left
+        ctx.moveTo(bx, by + bh - cornerLen);
+        ctx.lineTo(bx, by + bh);
+        ctx.lineTo(bx + cornerLen, by + bh);
+        // Bottom-right
+        ctx.moveTo(bx + bw - cornerLen, by + bh);
+        ctx.lineTo(bx + bw, by + bh);
+        ctx.lineTo(bx + bw, by + bh - cornerLen);
+        ctx.stroke();
+
+        // Anchor point above head where subtitles float
+        const anchorX = state.smoothX * w;
+        const anchorY = state.smoothY * h;
+
+        ctx.strokeStyle = 'rgba(129, 140, 248, 0.75)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(cx, by);
+        ctx.lineTo(anchorX, anchorY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#818cf8';
+        ctx.beginPath();
+        ctx.arc(anchorX, anchorY, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+
+      function positionSubtitleWithinStage(boxEl, stageEl, normX, normY) {
+        if (!boxEl || !stageEl) return;
+        const stageW = stageEl.clientWidth || 800;
+        const stageH = stageEl.clientHeight || 450;
+        const boxW = boxEl.offsetWidth || 240;
+        const boxH = boxEl.offsetHeight || 60;
+
+        const padX = 18;
+        const padTop = 14;
+        const padBottom = 16;
+
+        let px = normX * stageW;
+        let py = normY * stageH;
+
+        const halfW = boxW / 2;
+        px = Math.max(padX + halfW, Math.min(stageW - padX - halfW, px));
+        py = Math.max(padTop + boxH, Math.min(stageH - padBottom, py));
+
+        boxEl.style.left = `${px}px`;
+        boxEl.style.top = `${py}px`;
+      }
+
+      function startTrackingLoop() {
+        let lastTime = performance.now();
+
+        function step(now) {
+          const dt = Math.min(0.1, (now - lastTime) / 1000);
+          lastTime = now;
+
+          // Send video frames to MediaPipe Face Detection
+          if (
+            state.cameraActive &&
+            state.faceDetection &&
+            !state.faceProcessing &&
+            el.cameraVideo.readyState >= 2
+          ) {
+            state.faceProcessing = true;
+            state.faceDetection.send({ image: el.cameraVideo }).catch(() => {
+              state.faceProcessing = false;
+            });
+          }
+
+          // Frame-rate independent exponential smoothing
+          const alpha = 1 - Math.pow(1 - state.smoothingFactor, dt * 60);
+          state.smoothX += (state.targetX - state.smoothX) * alpha;
+          state.smoothY += (state.targetY - state.smoothY) * alpha;
+
+          drawTrackingOverlay();
+
+          // Update Preview Stage Subtitle Position
+          positionSubtitleWithinStage(el.previewSubtitleBox, el.previewStage, state.smoothX, state.smoothY);
+
+          // Update Fullscreen Projector Subtitle Position
+          if (el.fullscreenProjector.classList.contains('active')) {
+            positionSubtitleWithinStage(el.fsSubtitleBox, el.fullscreenProjector, state.smoothX, state.smoothY);
+          }
+
+          // Sync with External Pop-out Window if open
+          if (state.popoutWindow && !state.popoutWindow.closed) {
+            state.popoutWindow.postMessage({
+              type: 'SPEAKSPOT_POS',
+              x: state.smoothX,
+              y: state.smoothY
+            }, '*');
+          }
+
+          state.trackingRaf = requestAnimationFrame(step);
+        }
+
+        if (state.trackingRaf) cancelAnimationFrame(state.trackingRaf);
+        state.trackingRaf = requestAnimationFrame(step);
+      }
+
+      /* =====================================================================
+         6. HIGH-THROUGHPUT SPEECH RECOGNITION & AUTO-PURGE MEMORY ENGINE
+      ===================================================================== */
+      const MAX_PROJECTOR_WORDS = 14;
+
+      function trimToRollingWindow(text) {
+        const words = text.trim().split(/\s+/).filter(Boolean);
+        if (words.length <= MAX_PROJECTOR_WORDS) return words.join(' ');
+        return words.slice(words.length - MAX_PROJECTOR_WORDS).join(' ');
+      }
+
+      function appendWordsToDashboardStream(chunk) {
+        const incoming = chunk.trim().split(/\s+/).filter(Boolean);
+        if (incoming.length === 0) return;
+
+        // Keep only the active 2-line word window in memory—discard older words immediately
+        state.dashboardStreamWords.push(...incoming);
+        if (state.dashboardStreamWords.length > MAX_PROJECTOR_WORDS) {
+          state.dashboardStreamWords = state.dashboardStreamWords.slice(
+            state.dashboardStreamWords.length - MAX_PROJECTOR_WORDS
+          );
+        }
+      }
+
+      function renderDashboardStream(liveInterim = '') {
+        const committed = state.dashboardStreamWords.join(' ');
+        const combined = trimToRollingWindow([committed, liveInterim].filter(Boolean).join(' ').trim());
+        const totalWords = combined ? combined.split(/\s+/).filter(Boolean).length : 0;
+
+        if (!combined) {
+          el.interimOutput.textContent = state.micActive
+            ? 'Listening... (RAM purged)'
+            : 'Speak into your microphone to see live speech appear here...';
+          el.interimBadge.textContent = state.micActive ? 'LIVE • RAM PURGED' : 'AUTO-PURGE RAM';
+          return;
+        }
+
+        el.interimOutput.textContent = combined;
+        el.interimBadge.textContent = `LIVE • ${totalWords} WORDS IN RAM`;
+      }
+
+      function purgeAllDisplayedText() {
+        clearTimeout(state.translateTimer);
+        state.interimText = '';
+        state.latestDisplayText = '';
+        state.isFinalText = true;
+        state.rollingWords = [];
+        state.dashboardStreamWords = [];
+        state.finalSegments = [];
+        state.lastPartialText = '';
+        state.utteranceStartedAt = 0;
+
+        el.interimOriginalSub.classList.add('hidden');
+        el.interimOriginalSub.textContent = '';
+        renderDashboardStream('');
+        renderFinalTranscriptList();
+
+        // Clear text from Preview, Fullscreen Projector, and External Pop-out Window
+        const standbyMsg = state.micActive ? '' : "Subtitles will follow the presenter's head here...";
+        updateAllSubtitleDisplays(standbyMsg, true);
+      }
+
+      function scheduleAutoPurgeAfterDisplay(delayMs = 2400) {
+        clearTimeout(state.autoPurgeTimer);
+        state.autoPurgeTimer = setTimeout(() => {
+          purgeAllDisplayedText();
+        }, delayMs);
+      }
+
+      function updateProjectorRollingCaption(liveInterimText, isFinal) {
+        const combined = [...state.rollingWords, liveInterimText]
+          .filter(Boolean)
+          .join(' ')
+          .trim();
+
+        const displayWindow = trimToRollingWindow(combined);
+        state.latestDisplayText = displayWindow || (state.micActive ? '' : 'SpeakSpot Projector Ready');
+        state.isFinalText = isFinal;
+
+        if (state.translateLang === 'off') {
+          updateAllSubtitleDisplays(state.latestDisplayText, isFinal);
+        } else {
+          // Display immediately while queuing real-time translation
+          updateAllSubtitleDisplays(state.latestDisplayText, isFinal);
+          scheduleLiveTranslation(displayWindow, isFinal);
+        }
+      }
+
+      function commitUtteranceSegment(rawSegment) {
+        const clean = rawSegment.trim();
+        if (!clean) return;
+
+        // 1. Update ephemeral 2-line active stream (discards old words immediately)
+        appendWordsToDashboardStream(clean);
+        renderDashboardStream('');
+
+        // 2. Update rolling 2-line window for projector display
+        const words = clean.split(/\s+/).filter(Boolean);
+        state.rollingWords.push(...words);
+        if (state.rollingWords.length > MAX_PROJECTOR_WORDS) {
+          state.rollingWords = state.rollingWords.slice(state.rollingWords.length - MAX_PROJECTOR_WORDS);
+        }
+
+        // 3. Keep only the current active phrase briefly before auto-purging RAM
+        const entry = {
+          text: trimToRollingWindow(clean),
+          translated: null,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+        };
+        state.finalSegments = [entry];
+        renderFinalTranscriptList();
+
+        updateProjectorRollingCaption('', true);
+
+        // Schedule automatic memory & display purge once the phrase has been shown
+        scheduleAutoPurgeAfterDisplay(2500);
+
+        // If translation is enabled, translate current segment cleanly
+        if (state.translateLang !== 'off') {
+          translateText(entry.text, getSourceLangCode(), state.translateLang).then((translated) => {
+            if (translated && translated !== entry.text && state.finalSegments.includes(entry)) {
+              entry.translated = translated;
+              renderFinalTranscriptList();
+            }
+          });
+        }
+      }
+
+      function startSpeechRecognition() {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+          setStatusDot(el.speechStatusDot, 'dot-rose');
+          el.speechStatusText.textContent = 'Unsupported';
+          el.speechStatusSub.textContent = 'Use Chrome or Edge';
+          showToast('Web Speech API is not supported in this browser. Please use Chrome or Edge.');
+          return false;
+        }
+
+        state.micActive = true;
+        state.lastSpeechActivityAt = Date.now();
+        state.utteranceStartedAt = 0;
+        state.lastPartialText = '';
+
+        // Lock pre-session Karaoke toggle during active session
+        el.karaokeToggle.disabled = true;
+        el.karaokeLockBadge.textContent = '(Locked in session)';
+
+        el.toggleMicBtn.textContent = 'Stop Mic';
+        el.toggleMicBtn.classList.remove('btn-emerald');
+        el.toggleMicBtn.classList.add('btn-danger');
+
+        setStatusDot(el.micStatusDot, 'dot-emerald');
+        el.micStatusText.textContent = 'Mic Active';
+        el.micStatusSub.textContent = 'Streaming audio';
+
+        setStatusDot(el.speechStatusDot, 'dot-cyan');
+        el.speechStatusText.textContent = 'Listening...';
+        el.speechStatusSub.textContent = el.speechLangSelect.options[el.speechLangSelect.selectedIndex].text;
+
+        startAudioWaveform();
+        spawnRecognitionInstance();
+        startSpeechWatchdog();
+        renderDashboardStream('');
+        return true;
+      }
+
+      function spawnRecognitionInstance() {
+        if (!state.micActive) return;
+
+        // Cleanly tear down any previous instance
+        if (state.recognition) {
+          try {
+            state.recognition.onresult = null;
+            state.recognition.onerror = null;
+            state.recognition.onend = null;
+            state.recognition.stop();
+          } catch (_) {}
+          state.recognition = null;
+        }
+
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) return;
+
+        const rec = new SpeechRecognition();
+        rec.lang = state.speechLang;
+        rec.continuous = true;
+        rec.interimResults = true;
+        rec.maxAlternatives = 1;
+
+        rec.onstart = () => {
+          state.lastSpeechActivityAt = Date.now();
+          setStatusDot(el.speechStatusDot, 'dot-cyan');
+          el.speechStatusText.textContent = 'Listening...';
+        };
+
+        rec.onresult = (event) => {
+          state.lastSpeechActivityAt = Date.now();
+          // Cancel pending auto-purge while presenter is actively speaking
+          clearTimeout(state.autoPurgeTimer);
+          let interimAccumulator = '';
+
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const res = event.results[i];
+            const transcript = res[0] ? res[0].transcript : '';
+
+            if (res.isFinal) {
+              state.utteranceStartedAt = 0;
+              state.lastPartialText = '';
+              state.speechSessionCount++;
+              commitUtteranceSegment(transcript);
+            } else {
+              interimAccumulator += transcript;
+            }
+          }
+
+          const cleanInterim = interimAccumulator.trim();
+          if (cleanInterim) {
+            if (!state.utteranceStartedAt) state.utteranceStartedAt = Date.now();
+            state.lastPartialText = cleanInterim;
+            state.interimText = cleanInterim;
+
+            renderDashboardStream(cleanInterim);
+            updateProjectorRollingCaption(cleanInterim, false);
+
+            // Auto-purge if speech suddenly cuts off after an interim burst
+            scheduleAutoPurgeAfterDisplay(3200);
+
+            // Prevent Chrome ASR buffer saturation during non-stop fast speech (>14 words or >4.5s without pause)
+            const wordCount = cleanInterim.split(/\s+/).filter(Boolean).length;
+            const elapsed = Date.now() - state.utteranceStartedAt;
+            if (wordCount >= MAX_PROJECTOR_WORDS || elapsed >= 4500) {
+              const rescued = state.lastPartialText;
+              state.utteranceStartedAt = 0;
+              state.lastPartialText = '';
+              commitUtteranceSegment(rescued);
+              scheduleSpeechRestart(40);
+              return;
+            }
+          }
+
+          // Recycle long-running recognition session every 25 finalized segments
+          if (state.speechSessionCount >= 25) {
+            state.speechSessionCount = 0;
+            scheduleSpeechRestart(40);
+          }
+        };
+
+        rec.onerror = (event) => {
+          if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+            state.micActive = false;
+            setStatusDot(el.micStatusDot, 'dot-rose');
+            el.micStatusText.textContent = 'Mic Blocked';
+            setStatusDot(el.speechStatusDot, 'dot-rose');
+            el.speechStatusText.textContent = 'Permission Denied';
+            showToast('Microphone permission was denied. Please allow mic access in your browser.');
+            stopSpeechRecognition();
+            return;
+          }
+          // Transient 'no-speech' or 'network' errors auto-recover via onend / watchdog
+        };
+
+        rec.onend = () => {
+          if (state.micActive) {
+            scheduleSpeechRestart(60);
+          }
+        };
+
+        state.recognition = rec;
+        try {
+          rec.start();
+        } catch (err) {
+          scheduleSpeechRestart(250);
+        }
+      }
+
+      function scheduleSpeechRestart(delayMs = 80) {
+        clearTimeout(state.speechRestartTimer);
+        state.speechRestartTimer = setTimeout(() => {
+          if (state.micActive) {
+            spawnRecognitionInstance();
+          }
+        }, delayMs);
+      }
+
+      function startSpeechWatchdog() {
+        clearInterval(state.speechWatchdogTimer);
+        state.speechWatchdogTimer = setInterval(() => {
+          if (!state.micActive) return;
+
+          const now = Date.now();
+          const idleMs = now - state.lastSpeechActivityAt;
+
+          // If hardware mic detects voice energy but Web Speech API has been silent for >2.5s, hot-swap!
+          if (state.micLevel > 0.06 && idleMs > 2500) {
+            if (state.lastPartialText) {
+              const rescued = state.lastPartialText;
+              state.lastPartialText = '';
+              state.utteranceStartedAt = 0;
+              commitUtteranceSegment(rescued);
+            }
+            state.lastSpeechActivityAt = now;
+            spawnRecognitionInstance();
+          } else if (idleMs > 9000) {
+            // Periodic keep-alive refresh during extended silence
+            state.lastSpeechActivityAt = now;
+            spawnRecognitionInstance();
+          }
+        }, 600);
+      }
+
+      function stopSpeechRecognition() {
+        state.micActive = false;
+        clearInterval(state.speechWatchdogTimer);
+        clearTimeout(state.speechRestartTimer);
+
+        if (state.recognition) {
+          try {
+            state.recognition.onresult = null;
+            state.recognition.onerror = null;
+            state.recognition.onend = null;
+            state.recognition.stop();
+          } catch (_) {}
+          state.recognition = null;
+        }
+
+        stopAudioWaveform();
+
+        // Unlock pre-session Karaoke toggle
+        el.karaokeToggle.disabled = false;
+        el.karaokeLockBadge.textContent = '(Pre-session)';
+
+        el.toggleMicBtn.textContent = 'Start Mic';
+        el.toggleMicBtn.classList.remove('btn-danger');
+        el.toggleMicBtn.classList.add('btn-emerald');
+
+        setStatusDot(el.micStatusDot, '');
+        el.micStatusText.textContent = 'Muted / Ready';
+        el.micStatusSub.textContent = 'Web Speech API ready';
+
+        setStatusDot(el.speechStatusDot, '');
+        el.speechStatusText.textContent = 'Idle';
+        renderDashboardStream('');
+      }
+
+      function clearTranscript() {
+        clearTimeout(state.autoPurgeTimer);
+        purgeAllDisplayedText();
+        showToast('All text cleared from memory and displays');
+      }
+
+      function renderFinalTranscriptList() {
+        el.finalCountBadge.textContent = `${state.finalSegments.length} in RAM (Auto-purged)`;
+
+        if (state.finalSegments.length === 0) {
+          el.finalTranscriptList.innerHTML = '<div style="color:var(--text-muted);font-size:0.82rem;">Displayed text is automatically cleared from memory after presentation for zero RAM buildup.</div>';
+          return;
+        }
+
+        el.finalTranscriptList.innerHTML = state.finalSegments
+          .map((seg) => {
+            const primary = seg.translated ? seg.translated : seg.text;
+            const sub = seg.translated
+              ? `<div class="final-entry-orig">[${escapeHtml(seg.timestamp)}] Original: ${escapeHtml(seg.text)} • Auto-clearing...</div>`
+              : `<div class="final-entry-orig">[${escapeHtml(seg.timestamp)}] Displaying • Auto-clearing from RAM...</div>`;
+            return `
+              <div class="final-entry">
+                <div>${escapeHtml(primary)}</div>
+                ${sub}
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      /* =====================================================================
+         7. REAL-TIME MALAYALAM <-> ENGLISH & MULTI-LANGUAGE TRANSLATION
+      ===================================================================== */
+      function getSourceLangCode() {
+        return state.speechLang.split('-')[0].toLowerCase();
+      }
+
+      async function translateText(text, sourceLang, targetLang) {
+        if (!text || targetLang === 'off' || sourceLang === targetLang) return text;
+
+        try {
+          const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${encodeURIComponent(sourceLang)}|${encodeURIComponent(targetLang)}`;
+          const res = await fetch(url);
+          if (!res.ok) return text;
+          const data = await res.json();
+          const translated = data && data.responseData && data.responseData.translatedText;
+          if (translated && !translated.toUpperCase().includes('MYMEMORY WARNING')) {
+            return translated;
+          }
+          return text;
+        } catch (err) {
+          return text;
+        }
+      }
+
+      function scheduleLiveTranslation(sourceText, isFinal) {
+        if (!sourceText || state.translateLang === 'off') return;
+        clearTimeout(state.translateTimer);
+
+        state.translateTimer = setTimeout(async () => {
+          const src = getSourceLangCode();
+          const target = state.translateLang;
+          const translated = await translateText(sourceText, src, target);
+
+          if (translated) {
+            el.interimOriginalSub.classList.remove('hidden');
+            el.interimOriginalSub.textContent = `Original (${src.toUpperCase()}): ${sourceText}`;
+            updateAllSubtitleDisplays(translated, isFinal);
+          }
+        }, isFinal ? 60 : 280);
+      }
+
+      function updateTranslationStatusUI() {
+        if (state.translateLang === 'off') {
+          setStatusDot(el.transStatusDot, '');
+          el.transStatusText.textContent = 'Off (Original)';
+          el.transStatusSub.textContent = 'ML ⇄ EN ready';
+          el.interimOriginalSub.classList.add('hidden');
+        } else {
+          const srcLabel = getSourceLangCode().toUpperCase();
+          const tgtLabel = state.translateLang.toUpperCase();
+          setStatusDot(el.transStatusDot, 'dot-indigo');
+          el.transStatusText.textContent = `${srcLabel} → ${tgtLabel} Live`;
+          el.transStatusSub.textContent = 'Auto-translating subtitles';
+        }
+      }
+
+      /* =====================================================================
+         8. FUTURISTIC CAPTION RENDERER & RANDOMIZED MOTION EFFECTS
+      ===================================================================== */
+      const RANDOM_CAPTION_EFFECTS = [
+        'fx-holo-rise',
+        'fx-kinetic-snap',
+        'fx-laser-sweep',
+        'fx-prism-pop',
+        'fx-neural-wave',
+        'fx-zerog-float'
+      ];
+
+      function pickRandomCaptionEffect() {
+        const candidates = RANDOM_CAPTION_EFFECTS.filter((fx) => fx !== state.currentRandomFx);
+        const chosen = candidates[Math.floor(Math.random() * candidates.length)] || RANDOM_CAPTION_EFFECTS[0];
+        state.currentRandomFx = chosen;
+        return chosen;
+      }
+
+      function computeSentenceLengthScale(wordCount) {
+        if (wordCount <= 6) return 1.0;
+        if (wordCount <= 10) return 0.92;
+        if (wordCount <= 14) return 0.85;
+        return 0.78;
+      }
+
+      function triggerSentenceEffects(boxEl, chosenFx) {
+        if (!boxEl) return;
+        boxEl.classList.remove('scan-run', 'sentence-pulse', ...RANDOM_CAPTION_EFFECTS);
+        void boxEl.offsetWidth; // Force reflow to restart lightweight CSS keyframes
+        boxEl.classList.add('scan-run');
+        if (state.randomFxEnabled && chosenFx) {
+          boxEl.classList.add(chosenFx);
+        } else {
+          boxEl.classList.add('sentence-pulse');
+        }
+      }
+
+      function isImportantKeyword(word) {
+        const clean = word.replace(/[^\p{L}\p{N}]/gu, '');
+        if (!clean) return false;
+        if (/^\d+([.,]\d+)?%?$/.test(clean)) return true;
+        if (clean.length >= 7) return true;
+        return false;
+      }
+
+      function renderIncrementalCaptionWords(containerEl, boxEl, text, isFinal, chosenFx = null) {
+        if (!containerEl) return;
+        const cleanText = String(text || '').trim();
+        const words = cleanText ? cleanText.split(/\s+/) : [];
+
+        // Dynamic font scaling based on sentence length
+        const scale = computeSentenceLengthScale(words.length);
+        const isPreview = boxEl === el.previewSubtitleBox;
+        const basePx = isPreview ? Math.max(15, Math.round(state.fontSize * 0.56)) : state.fontSize;
+        const effectiveSize = state.displayStyle === 'accessibility'
+          ? Math.round(basePx * 1.24 * scale)
+          : Math.round(basePx * scale);
+
+        if (boxEl) {
+          boxEl.style.fontSize = `${effectiveSize}px`;
+          boxEl.classList.toggle('cap-settled', Boolean(isFinal));
+          boxEl.classList.toggle('karaoke-boost', Boolean(state.karaokeEnabled));
+        }
+
+        if (words.length === 0) {
+          containerEl.innerHTML = '';
+          return;
+        }
+
+        // Trigger a random futuristic effect when a new phrase starts or finalizes
+        const prevCount = containerEl.children.length;
+        if ((words.length <= 2 && prevCount !== words.length) || (isFinal && prevCount > 0)) {
+          triggerSentenceEffects(boxEl, chosenFx);
+        }
+
+        // Reconcile existing word spans in-place so earlier words NEVER restart their animations
+        while (containerEl.children.length > words.length) {
+          containerEl.removeChild(containerEl.lastChild);
+        }
+
+        words.forEach((word, idx) => {
+          let span = containerEl.children[idx];
+          const isLastActiveWord = !isFinal && idx === words.length - 1;
+
+          if (!span) {
+            span = document.createElement('span');
+            span.className = 'cap-word cap-word-enter';
+            span.textContent = word;
+            containerEl.appendChild(span);
+          } else if (span.textContent !== word) {
+            span.textContent = word;
+          }
+
+          span.classList.toggle('cap-word-active', isLastActiveWord);
+          span.classList.toggle('cap-word-past', !isLastActiveWord && !isFinal);
+
+          if (state.displayStyle === 'keywords' && isImportantKeyword(word) && !isLastActiveWord) {
+            span.classList.add(idx % 2 === 0 ? 'kw-highlight' : 'kw-highlight-alt');
+          } else {
+            span.classList.remove('kw-highlight', 'kw-highlight-alt');
+          }
+        });
+      }
+
+      function updateAllSubtitleDisplays(text, isFinal) {
+        const chosenFx = state.randomFxEnabled ? pickRandomCaptionEffect() : null;
+        renderIncrementalCaptionWords(el.previewSubtitleText, el.previewSubtitleBox, text, isFinal, chosenFx);
+        renderIncrementalCaptionWords(el.fsSubtitleText, el.fsSubtitleBox, text, isFinal, chosenFx);
+
+        if (state.popoutWindow && !state.popoutWindow.closed) {
+          state.popoutWindow.postMessage({
+            type: 'SPEAKSPOT_TEXT',
+            text,
+            isFinal,
+            karaoke: state.karaokeEnabled,
+            randomFx: chosenFx
+          }, '*');
+        }
+      }
+
+      function applySubtitleStyling() {
+        const boxes = [el.previewSubtitleBox, el.fsSubtitleBox];
+        const bgRgba = hexToRgba(state.highlightColor, state.highlightOpacity);
+
+        boxes.forEach((box) => {
+          if (!box) return;
+          box.classList.remove('theme-neon-hud', 'theme-cinematic', 'theme-cyberpunk');
+
+          if (state.displayStyle === 'cinematic') {
+            box.classList.add('theme-cinematic');
+          } else if (state.displayStyle === 'cyberpunk') {
+            box.classList.add('theme-cyberpunk');
+          } else {
+            box.classList.add('theme-neon-hud');
+          }
+
+          box.style.fontFamily = state.fontFamily;
+          box.style.color = state.displayStyle === 'high-contrast' ? '#facc15' : state.fontColor;
+          box.style.backgroundColor = state.displayStyle === 'high-contrast'
+            ? 'rgba(0, 0, 0, 0.96)'
+            : bgRgba;
+        });
+
+        // Re-render current caption words with updated font size/theme
+        const currentText = state.latestDisplayText || el.previewSubtitleText.textContent.trim();
+        updateAllSubtitleDisplays(currentText, state.isFinalText);
+
+        // Apply Stage Background Mode
+        applyProjectorBackgroundMode();
+
+        // Sync styles to External Pop-out Window if open
+        if (state.popoutWindow && !state.popoutWindow.closed) {
+          state.popoutWindow.postMessage({
+            type: 'SPEAKSPOT_STYLE',
+            displayStyle: state.displayStyle,
+            fontFamily: state.fontFamily,
+            fontSize: state.fontSize,
+            fontColor: state.displayStyle === 'high-contrast' ? '#facc15' : state.fontColor,
+            bgRgba: state.displayStyle === 'high-contrast' ? 'rgba(0,0,0,0.96)' : bgRgba,
+            bgMode: state.bgMode,
+            karaoke: state.karaokeEnabled
+          }, '*');
+        }
+      }
+
+      /* =====================================================================
+         9. PRESENTATION OVERLAY: PPT / PDF SLIDES & LIVE SCREEN SHARE
+      ===================================================================== */
+      function applyProjectorBackgroundMode() {
+        const mode = state.bgMode;
+        const bgColor = mode === 'chroma' ? '#00b140' : '#000000';
+
+        el.previewStage.style.backgroundColor = bgColor;
+        el.fullscreenProjector.style.backgroundColor = bgColor;
+
+        el.previewGridGuide.classList.toggle('hidden', mode !== 'black');
+
+        // Screen share video visibility
+        const showScreen = mode === 'screen' && Boolean(state.screenStream);
+        el.previewScreenVideo.classList.toggle('hidden', !showScreen);
+        el.fsScreenVideo.classList.toggle('hidden', !showScreen);
+
+        // Uploaded slides canvas visibility
+        const showSlides = mode === 'slides' && state.slides.length > 0;
+        el.previewSlideCanvas.classList.toggle('hidden', !showSlides);
+        el.fsSlideCanvas.classList.toggle('hidden', !showSlides);
+        el.previewSlideNav.classList.toggle('hidden', !showSlides);
+        el.fsSlideControls.classList.toggle('hidden', !showSlides);
+
+        if (showSlides) {
+          renderCurrentSlide();
+        }
+      }
+
+      async function handleSlideFiles(fileList) {
+        const files = Array.from(fileList || []);
+        if (files.length === 0) return;
+
+        showToast('Loading presentation slides...');
+        const loadedSlides = [];
+
+        try {
+          for (const file of files) {
+            const name = file.name.toLowerCase();
+
+            if (name.endsWith('.pdf')) {
+              if (typeof window.pdfjsLib === 'undefined') {
+                showToast('PDF renderer is still loading. Try again in a moment.');
+                return;
+              }
+              window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+                'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+              const arrayBuffer = await file.arrayBuffer();
+              const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+              for (let p = 1; p <= pdf.numPages; p++) {
+                const page = await pdf.getPage(p);
+                const viewport = page.getViewport({ scale: 1.8 });
+                const offscreen = document.createElement('canvas');
+                offscreen.width = viewport.width;
+                offscreen.height = viewport.height;
+                const ctx = offscreen.getContext('2d');
+                await page.render({ canvasContext: ctx, viewport }).promise;
+                loadedSlides.push({ type: 'canvas', source: offscreen });
+              }
+            } else if (name.endsWith('.pptx')) {
+              if (typeof window.JSZip === 'undefined') {
+                showToast('PPTX parser is still loading. Try again in a moment.');
+                return;
+              }
+              const arrayBuffer = await file.arrayBuffer();
+              const zip = await window.JSZip.loadAsync(arrayBuffer);
+              const slideFiles = Object.keys(zip.files)
+                .filter((k) => /^ppt\/slides\/slide\d+\.xml$/i.test(k))
+                .sort((a, b) => {
+                  const numA = parseInt(a.match(/\d+/)[0], 10);
+                  const numB = parseInt(b.match(/\d+/)[0], 10);
+                  return numA - numB;
+                });
+
+              for (let idx = 0; idx < slideFiles.length; idx++) {
+                const xmlText = await zip.files[slideFiles[idx]].async('string');
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(xmlText, 'application/xml');
+                const paragraphs = Array.from(doc.getElementsByTagName('a:p'))
+                  .map((p) =>
+                    Array.from(p.getElementsByTagName('a:t'))
+                      .map((t) => t.textContent)
+                      .join('')
+                      .trim()
+                  )
+                  .filter(Boolean);
+
+                loadedSlides.push({
+                  type: 'pptx-text',
+                  slideNumber: idx + 1,
+                  totalSlides: slideFiles.length,
+                  lines: paragraphs.length > 0 ? paragraphs : [`Slide ${idx + 1}`]
+                });
+              }
+            } else if (file.type.startsWith('image/')) {
+              const url = URL.createObjectURL(file);
+              const img = await new Promise((resolve, reject) => {
+                const image = new Image();
+                image.onload = () => resolve(image);
+                image.onerror = reject;
+                image.src = url;
+              });
+              loadedSlides.push({ type: 'image', source: img });
+            }
+          }
+
+          if (loadedSlides.length > 0) {
+            state.slides = loadedSlides;
+            state.currentSlideIdx = 0;
+            state.bgMode = 'slides';
+            el.bgModeSelect.value = 'slides';
+            applyProjectorBackgroundMode();
+            showToast(`Loaded ${loadedSlides.length} presentation slide${loadedSlides.length === 1 ? '' : 's'}!`);
+          } else {
+            showToast('No readable slides found in selected file.');
+          }
+        } catch (err) {
+          console.error('Slide load error:', err);
+          showToast('Could not parse file. Exporting PowerPoint to PDF gives the sharpest layout.');
+        }
+      }
+
+      function renderSlideOntoCanvas(canvas, slide) {
+        if (!canvas || !slide) return;
+        const w = 1280;
+        const h = 720;
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, w, h);
+
+        if (slide.type === 'canvas' || slide.type === 'image') {
+          ctx.fillStyle = '#000000';
+          ctx.fillRect(0, 0, w, h);
+          const sw = slide.source.width;
+          const sh = slide.source.height;
+          const scale = Math.min(w / sw, h / sh);
+          const dw = sw * scale;
+          const dh = sh * scale;
+          ctx.drawImage(slide.source, (w - dw) / 2, (h - dh) / 2, dw, dh);
+        } else if (slide.type === 'pptx-text') {
+          // Clean dark slide card rendering for extracted PPTX text
+          const grad = ctx.createLinearGradient(0, 0, w, h);
+          grad.addColorStop(0, '#0f172a');
+          grad.addColorStop(1, '#1e1b4b');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, w, h);
+
+          ctx.strokeStyle = 'rgba(99, 102, 241, 0.35)';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(36, 36, w - 72, h - 72);
+
+          // Title line
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 46px Inter, sans-serif';
+          ctx.fillText(slide.lines[0].slice(0, 56), 80, 145);
+
+          // Body bullets
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = '30px Inter, sans-serif';
+          let y = 225;
+          for (let i = 1; i < Math.min(slide.lines.length, 9); i++) {
+            ctx.fillText('•  ' + slide.lines[i].slice(0, 74), 92, y);
+            y += 54;
+          }
+
+          ctx.fillStyle = '#64748b';
+          ctx.font = '20px JetBrains Mono, monospace';
+          ctx.fillText(`Slide ${slide.slideNumber} / ${slide.totalSlides}`, w - 210, h - 56);
+        }
+      }
+
+      function renderCurrentSlide() {
+        if (state.slides.length === 0) return;
+        const slide = state.slides[state.currentSlideIdx];
+        renderSlideOntoCanvas(el.previewSlideCanvas, slide);
+        renderSlideOntoCanvas(el.fsSlideCanvas, slide);
+
+        const label = `${state.currentSlideIdx + 1} / ${state.slides.length}`;
+        el.slideCounterText.textContent = label;
+        el.fsSlideCounter.textContent = label;
+      }
+
+      function stepSlide(delta) {
+        if (state.slides.length === 0) return;
+        state.currentSlideIdx = (state.currentSlideIdx + delta + state.slides.length) % state.slides.length;
+        renderCurrentSlide();
+      }
+
+      async function toggleScreenShare() {
+        if (state.screenStream) {
+          state.screenStream.getTracks().forEach((t) => t.stop());
+          state.screenStream = null;
+          el.previewScreenVideo.srcObject = null;
+          el.fsScreenVideo.srcObject = null;
+          el.shareScreenLabel.textContent = 'Share Screen';
+          if (state.bgMode === 'screen') {
+            state.bgMode = 'black';
+            el.bgModeSelect.value = 'black';
+          }
+          applyProjectorBackgroundMode();
+          showToast('Screen sharing stopped');
+          return;
+        }
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+          showToast('Screen sharing is blocked in this preview frame. Use "Load PPT / PDF" or open in a full browser tab.');
+          return;
+        }
+
+        try {
+          const stream = await navigator.mediaDevices.getDisplayMedia({
+            video: { cursor: 'always' },
+            audio: false
+          });
+          state.screenStream = stream;
+          el.previewScreenVideo.srcObject = stream;
+          el.fsScreenVideo.srcObject = stream;
+          await el.previewScreenVideo.play();
+          await el.fsScreenVideo.play();
+
+          el.shareScreenLabel.textContent = 'Stop Share';
+          state.bgMode = 'screen';
+          el.bgModeSelect.value = 'screen';
+          applyProjectorBackgroundMode();
+
+          stream.getVideoTracks()[0].onended = () => {
+            if (state.screenStream) toggleScreenShare();
+          };
+          showToast('Live presentation screen overlaid behind captions!');
+        } catch (err) {
+          showToast('Screen share unavailable here — click "Load PPT / PDF" to load your slides directly.');
+        }
+      }
+
+      /* =====================================================================
+         10. FULLSCREEN & EXTERNAL PROJECTOR WINDOW MODES
+      ===================================================================== */
+      function openFullscreenProjector() {
+        el.fullscreenProjector.classList.add('active');
+        applyProjectorBackgroundMode();
+        positionSubtitleWithinStage(el.fsSubtitleBox, el.fullscreenProjector, state.smoothX, state.smoothY);
+
+        if (el.fullscreenProjector.requestFullscreen) {
+          el.fullscreenProjector.requestFullscreen().catch(() => {});
+        }
+        revealFullscreenControlsTemporarily();
+      }
+
+      function closeFullscreenProjector() {
+        el.fullscreenProjector.classList.remove('active');
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        }
+      }
+
+      function revealFullscreenControlsTemporarily() {
+        el.exitProjectorBtn.style.opacity = '1';
+        el.fsSlideControls.style.opacity = '1';
+        clearTimeout(state.fsHideTimer);
+        state.fsHideTimer = setTimeout(() => {
+          if (el.fullscreenProjector.classList.contains('active')) {
+            el.exitProjectorBtn.style.opacity = '0.15';
+            el.fsSlideControls.style.opacity = '0.15';
+          }
+        }, 2800);
+      }
+
+      function openExternalProjectorWindow() {
+        const win = window.open('', 'SpeakSpotProjector', 'width=1280,height=720,menubar=no,toolbar=no,location=no,status=no');
+        if (!win) {
+          showToast('Pop-up blocked! Please allow pop-ups or use "Open Projector Mode".');
+          return;
+        }
+
+        state.popoutWindow = win;
+        const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>SpeakSpot — External Projector Output</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700&family=Noto+Sans+Malayalam:wght@600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: #000000; overflow: hidden;
+      font-family: 'Space Grotesk', 'Inter', 'Noto Sans Malayalam', sans-serif;
+    }
+    #projBox {
+      position: absolute;
+      left: 50%; top: 32%;
+      transform: translate(-50%, -100%);
+      max-width: 86%;
+      width: max-content;
+      text-align: center;
+      padding: 14px 28px;
+      border-radius: 16px;
+      color: #ffffff;
+      font-size: ${state.fontSize}px;
+      font-weight: 700;
+      line-height: 1.26;
+      text-shadow: 0 0 22px rgba(34, 211, 238, 0.35), 0 4px 16px rgba(0, 0, 0, 0.95);
+    }
+    #projText {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .w-active {
+      color: #67e8f9;
+      text-shadow: 0 0 18px rgba(34, 211, 238, 0.9);
+    }
+    .fx-holo-rise { animation: fxHoloRise 0.48s cubic-bezier(0.16, 1, 0.3, 1); }
+    @keyframes fxHoloRise {
+      0% { opacity: 0.25; transform: translate(-50%, calc(-100% + 14px)) scale(0.97); }
+      100% { opacity: 1; transform: translate(-50%, -100%) scale(1); }
+    }
+    .fx-kinetic-snap { animation: fxKineticSnap 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes fxKineticSnap {
+      0% { opacity: 0.35; transform: translate(calc(-50% - 18px), -100%) skewX(-6deg); }
+      100% { opacity: 1; transform: translate(-50%, -100%) skewX(0deg); }
+    }
+    .fx-prism-pop { animation: fxPrismPop 0.46s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @keyframes fxPrismPop {
+      0% { opacity: 0.2; transform: translate(-50%, -100%) scale(0.88); }
+      100% { opacity: 1; transform: translate(-50%, -100%) scale(1); }
+    }
+    .fx-zerog-float { animation: fxZeroGFloat 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+    @keyframes fxZeroGFloat {
+      0% { opacity: 0.2; transform: translate(-50%, calc(-100% - 10px)) scale(1.03); }
+      100% { opacity: 1; transform: translate(-50%, -100%) scale(1); }
+    }
+  </style>
+</head>
+<body>
+  <div id="projBox"><div id="projText">${escapeHtml(state.latestDisplayText || 'SpeakSpot External Projector Ready')}</div></div>
+  <script>
+    const box = document.getElementById('projBox');
+    const txt = document.getElementById('projText');
+    window.addEventListener('message', (e) => {
+      const d = e.data || {};
+      if (d.type === 'SPEAKSPOT_POS') {
+        const w = window.innerWidth, h = window.innerHeight;
+        const bw = box.offsetWidth || 300, bh = box.offsetHeight || 80;
+        const px = Math.max(20 + bw / 2, Math.min(w - 20 - bw / 2, d.x * w));
+        const py = Math.max(20 + bh, Math.min(h - 20, d.y * h));
+        box.style.left = px + 'px';
+        box.style.top = py + 'px';
+      } else if (d.type === 'SPEAKSPOT_TEXT') {
+        const clean = String(d.text || '').trim();
+        if (!clean) {
+          txt.innerHTML = '';
+          return;
+        }
+        const words = clean.split(/\\s+/).filter(Boolean);
+        txt.innerHTML = words.map((w, i) => {
+          const active = !d.isFinal && i === words.length - 1;
+          return '<span class="' + (active ? 'w-active' : '') + '">' + w.replace(/</g, '&lt;') + '</span>';
+        }).join(' ');
+        if (d.randomFx) {
+          box.className = '';
+          void box.offsetWidth;
+          box.classList.add(d.randomFx);
+        }
+      } else if (d.type === 'SPEAKSPOT_STYLE') {
+        box.style.fontFamily = d.fontFamily;
+        box.style.fontSize = d.fontSize + 'px';
+        box.style.color = d.fontColor;
+        box.style.backgroundColor = d.bgRgba;
+        document.body.style.backgroundColor = d.bgMode === 'chroma' ? '#00b140' : '#000000';
+      }
+    });
+  <\/script>
+</body>
+</html>`;
+        win.document.open();
+        win.document.write(html);
+        win.document.close();
+        showToast('External Projector Window opened — drag it to your projector screen!');
+      }
+
+      /* =====================================================================
+         11. MASTER SESSION TOGGLE & EVENT LISTENERS
+      ===================================================================== */
+      async function toggleMasterSession() {
+        if (!state.sessionActive) {
+          state.sessionActive = true;
+          el.toggleSessionBtn.classList.remove('btn-primary');
+          el.toggleSessionBtn.classList.add('btn-danger');
+          el.sessionBtnLabel.textContent = 'Stop Session';
+
+          await startCamera();
+          startSpeechRecognition();
+          showToast('SpeakSpot live session started!');
+        } else {
+          state.sessionActive = false;
+          el.toggleSessionBtn.classList.remove('btn-danger');
+          el.toggleSessionBtn.classList.add('btn-primary');
+          el.sessionBtnLabel.textContent = 'Start Session';
+
+          stopCamera();
+          stopSpeechRecognition();
+          showToast('Session stopped');
+        }
+      }
+
+      function bindEventListeners() {
+        // Master Session & Projector Buttons
+        el.toggleSessionBtn.addEventListener('click', toggleMasterSession);
+        el.openProjectorBtn.addEventListener('click', openFullscreenProjector);
+        el.previewFullscreenBtn.addEventListener('click', openFullscreenProjector);
+        el.exitProjectorBtn.addEventListener('click', closeFullscreenProjector);
+        el.popoutProjectorBtn.addEventListener('click', openExternalProjectorWindow);
+
+        el.fullscreenProjector.addEventListener('mousemove', revealFullscreenControlsTemporarily);
+
+        // Camera & Tracking Controls
+        el.refreshCamerasBtn.addEventListener('click', async () => {
+          await populateCameras();
+          showToast('Camera list refreshed');
+        });
+
+        el.cameraSelect.addEventListener('change', () => {
+          if (state.cameraActive) {
+            startCamera();
+          }
+        });
+
+        el.headOffsetSlider.addEventListener('input', (e) => {
+          setCaptionHeightOffset(Number(e.target.value));
+        });
+
+        el.lowerCaptionBtn.addEventListener('click', () => {
+          setCaptionHeightOffset(state.headOffsetPct - 4);
+        });
+
+        el.raiseCaptionBtn.addEventListener('click', () => {
+          setCaptionHeightOffset(state.headOffsetPct + 4);
+        });
+
+        el.smoothingSlider.addEventListener('input', (e) => {
+          const val = Number(e.target.value);
+          state.smoothingFactor = val / 100;
+          el.smoothingValue.textContent = `${val}%`;
+        });
+
+        el.mirrorToggle.addEventListener('change', (e) => {
+          state.mirrorTracking = e.target.checked;
+          el.cameraVideo.classList.toggle('mirror-video', state.mirrorTracking);
+        });
+
+        // Presentation Slides & Screen Share
+        el.loadSlidesBtn.addEventListener('click', () => el.slideFileInput.click());
+        el.slideFileInput.addEventListener('change', (e) => {
+          if (e.target.files && e.target.files.length > 0) {
+            handleSlideFiles(e.target.files);
+            e.target.value = '';
+          }
+        });
+
+        el.shareScreenBtn.addEventListener('click', toggleScreenShare);
+        el.prevSlideBtn.addEventListener('click', () => stepSlide(-1));
+        el.nextSlideBtn.addEventListener('click', () => stepSlide(1));
+        el.fsPrevSlideBtn.addEventListener('click', () => stepSlide(-1));
+        el.fsNextSlideBtn.addEventListener('click', () => stepSlide(1));
+
+        // Keyboard shortcuts (ESC exits projector, Left/Right advances slides)
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && el.fullscreenProjector.classList.contains('active')) {
+            closeFullscreenProjector();
+          } else if (e.key === 'ArrowRight' && state.slides.length > 0) {
+            stepSlide(1);
+          } else if (e.key === 'ArrowLeft' && state.slides.length > 0) {
+            stepSlide(-1);
+          }
+        });
+
+        // Subtitle Styling & Effects
+        el.displayStyleSelect.addEventListener('change', (e) => {
+          state.displayStyle = e.target.value;
+          applySubtitleStyling();
+        });
+
+        el.karaokeToggle.addEventListener('change', (e) => {
+          state.karaokeEnabled = e.target.checked;
+          applySubtitleStyling();
+          showToast(state.karaokeEnabled ? 'Karaoke Word Highlight armed for session' : 'Karaoke Word Highlight off');
+        });
+
+        el.randomFxToggle.addEventListener('change', (e) => {
+          state.randomFxEnabled = e.target.checked;
+          if (state.randomFxEnabled) {
+            const fx = pickRandomCaptionEffect();
+            triggerSentenceEffects(el.previewSubtitleBox, fx);
+            triggerSentenceEffects(el.fsSubtitleBox, fx);
+          }
+          showToast(state.randomFxEnabled ? 'Random Caption FX enabled' : 'Random Caption FX disabled');
+        });
+
+        el.bgModeSelect.addEventListener('change', (e) => {
+          state.bgMode = e.target.value;
+          applyProjectorBackgroundMode();
+        });
+
+        el.fontFamilySelect.addEventListener('change', (e) => {
+          state.fontFamily = e.target.value;
+          applySubtitleStyling();
+        });
+
+        el.fontSizeSlider.addEventListener('input', (e) => {
+          state.fontSize = Number(e.target.value);
+          el.fontSizeValue.textContent = `${state.fontSize}px`;
+          applySubtitleStyling();
+        });
+
+        el.fontColorPicker.addEventListener('input', (e) => {
+          state.fontColor = e.target.value;
+          applySubtitleStyling();
+        });
+
+        document.querySelectorAll('[data-font-swatch]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.fontColor = btn.getAttribute('data-font-swatch');
+            el.fontColorPicker.value = state.fontColor;
+            applySubtitleStyling();
+          });
+        });
+
+        el.highlightColorPicker.addEventListener('input', (e) => {
+          state.highlightColor = e.target.value;
+          applySubtitleStyling();
+        });
+
+        document.querySelectorAll('[data-bg-swatch]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.highlightColor = btn.getAttribute('data-bg-swatch');
+            el.highlightColorPicker.value = state.highlightColor;
+            applySubtitleStyling();
+          });
+        });
+
+        el.highlightOpacitySlider.addEventListener('input', (e) => {
+          const pct = Number(e.target.value);
+          state.highlightOpacity = pct / 100;
+          el.highlightOpacityValue.textContent = `${pct}%`;
+          applySubtitleStyling();
+        });
+
+        // Speech & Malayalam <-> English Translation Controls
+        el.speechLangSelect.addEventListener('change', (e) => {
+          state.speechLang = e.target.value;
+          el.speechStatusSub.textContent = el.speechLangSelect.options[el.speechLangSelect.selectedIndex].text;
+          updateTranslationStatusUI();
+          if (state.micActive) {
+            spawnRecognitionInstance();
+          }
+        });
+
+        el.translateLangSelect.addEventListener('change', (e) => {
+          state.translateLang = e.target.value;
+          updateTranslationStatusUI();
+        });
+
+        el.swapMlEnBtn.addEventListener('click', () => {
+          if (state.speechLang === 'ml-IN') {
+            state.speechLang = 'en-US';
+            state.translateLang = 'ml';
+          } else {
+            state.speechLang = 'ml-IN';
+            state.translateLang = 'en';
+          }
+          el.speechLangSelect.value = state.speechLang;
+          el.translateLangSelect.value = state.translateLang;
+          el.speechStatusSub.textContent = el.speechLangSelect.options[el.speechLangSelect.selectedIndex].text;
+          updateTranslationStatusUI();
+
+          if (state.micActive) {
+            spawnRecognitionInstance();
+          }
+          showToast(
+            state.speechLang === 'ml-IN'
+              ? 'Swapped: Speaking Malayalam → Translating to English'
+              : 'Swapped: Speaking English → Translating to Malayalam'
+          );
+        });
+
+        el.toggleMicBtn.addEventListener('click', () => {
+          if (state.micActive) {
+            stopSpeechRecognition();
+          } else {
+            startSpeechRecognition();
+          }
+        });
+
+        el.clearTranscriptBtn.addEventListener('click', clearTranscript);
+
+        // Keep preview subtitle properly centered/clamped on window resize
+        window.addEventListener('resize', () => {
+          positionSubtitleWithinStage(el.previewSubtitleBox, el.previewStage, state.smoothX, state.smoothY);
+          if (el.fullscreenProjector.classList.contains('active')) {
+            positionSubtitleWithinStage(el.fsSubtitleBox, el.fullscreenProjector, state.smoothX, state.smoothY);
+          }
+        });
+      }
+
+      /* =====================================================================
+         12. INITIALIZE APPLICATION
+      ===================================================================== */
+      function init() {
+        bindEventListeners();
+        populateCameras();
+        setCaptionHeightOffset(state.headOffsetPct);
+        applySubtitleStyling();
+        updateTranslationStatusUI();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
